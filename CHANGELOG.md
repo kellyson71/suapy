@@ -1,5 +1,9 @@
 # Alterações
 
+## 1.5.0
+
+- Autorização OAuth 2.0 com PKCE para aplicações confidenciais e consulta do perfil com o token de acesso.
+
 ## 1.4.1 — 2026-10-15
 
 - Prefixos de instalação preservados nos endpoints; paginação relativa à URL consultada.

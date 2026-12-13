@@ -127,3 +127,39 @@ def test_context_and_logout():
         assert client.token is client.refresh_token is None
         assert "Authorization" not in client.sessao.headers
     client.sessao.close.assert_called_once()
+
+
+def test_autorizacao_oauth():
+    from urllib.parse import parse_qs, urlsplit
+
+    url = Suap().url_autorizacao(client_id="app", redirect_uri="https://app/voltar/",
+                                state="a+b", code_challenge="valor", scope="read")
+    assert urlsplit(url).path == "/o/authorize/"
+    params = parse_qs(urlsplit(url).query)
+    assert params["state"] == ["a+b"]
+    assert params["code_challenge_method"] == ["S256"]
+    assert params["scope"] == ["read"]
+
+
+@pytest.mark.parametrize("status, dados", [
+    (400, {}), (200, {}), (200, {"token_type": "Bearer", "access_token": " "}),
+    (200, {"token_type": "Bearer", "access_token": "novo", "refresh_token": "ignorado"}),
+])
+def test_login_oauth(status, dados):
+    with Suap() as cliente:
+        cliente.refresh_token = "anterior"
+        cliente.sessao.request = Mock(return_value=response(status, dados))
+        params = dict(code="abc", client_id="app", client_secret="teste",
+                      redirect_uri="https://app/voltar/", code_verifier="prova")
+        if dados.get("access_token") == "novo":
+            cliente.login_oauth(**params)
+            assert cliente.sessao.headers["Authorization"] == "Bearer novo"
+        else:
+            with pytest.raises(SuapAuthError):
+                cliente.login_oauth(**params)
+            assert cliente.token is None
+        assert cliente.refresh_token is None
+        chamada = cliente.sessao.request.call_args
+        assert chamada.args[1].endswith("/o/token/")
+        assert chamada.kwargs["data"]["code_verifier"] == "prova"
+        assert chamada.kwargs["allow_redirects"] is False

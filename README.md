@@ -274,3 +274,33 @@ As mudanças estão no [changelog](https://github.com/kellyson71/suapy/blob/main
 
 Projeto independente, sem afiliação oficial ao IFRN ou ao SUAP.
 Distribuído sob a [licença MIT](https://github.com/kellyson71/suapy/blob/main/LICENSE).
+
+### OAuth 2.0 para aplicações web
+
+No servidor, gere um `state` aleatório e um verificador PKCE exclusivo para cada tentativa.
+Guarde ambos na sessão com validade curta. Envie o navegador para o endereço retornado.
+
+```python
+import base64
+import hashlib
+import secrets
+from suapy import Suap
+
+state = secrets.token_urlsafe(32)
+verifier = secrets.token_urlsafe(48)
+digest = hashlib.sha256(verifier.encode()).digest()
+challenge = base64.urlsafe_b64encode(digest).decode().rstrip("=")
+with Suap() as cliente:
+    url = cliente.url_autorizacao(client_id=client_id, redirect_uri=retorno,
+                                  state=state, code_challenge=challenge)
+```
+
+No retorno, consuma a tentativa uma única vez e valide o estado e a validade antes de trocar o código.
+Mantenha o segredo no servidor. O cliente usa o token em memória, sem renovação automática.
+
+```python
+with Suap() as cliente:
+    cliente.login_oauth(code=code, client_id=client_id, client_secret=segredo,
+                        redirect_uri=retorno, code_verifier=verifier)
+    perfil = cliente.obter_perfil()
+```
