@@ -315,6 +315,8 @@ Em Python, importe `Suap` e `url_instituicao` de `suapy` e use `Suap(url_base=ur
 
 ## Django, Flask e FastAPI
 
+[Guia de Django](https://kellyson71.github.io/suapy/#django) · [Fluxo próprio com OAuthWeb](https://kellyson71.github.io/suapy/#django-personalizado) · [Flask](https://kellyson71.github.io/suapy/#flask) · [FastAPI](https://kellyson71.github.io/suapy/#fastapi)
+
 Cadastre um cliente confidencial com Authorization Code e PKCE no SUAP. Configure no servidor as variáveis `SUAP_CLIENT_ID`, `SUAP_CLIENT_SECRET` e `SUAP_REDIRECT_URI`. O retorno deve coincidir exatamente com a URI cadastrada. Use HTTPS fora do ambiente local.
 
 O adaptador `suapy.web.OAuthWeb` usa uma sessão armazenada no servidor. Chame `fluxo.iniciar(sessao)` para gerar a URL e `fluxo.concluir(sessao, query)` para obter um `Perfil`. A tentativa expira em dez minutos e é removida no retorno. O aplicativo decide quem pode entrar.

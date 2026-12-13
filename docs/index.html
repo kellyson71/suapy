@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Documentação do Suapy: consulte a API do SUAP em Python, use o terminal e gere painéis e exporte boletins em Excel, CSV ou JSON.">
   <title>Suapy — Documentação</title>
-  <link rel="stylesheet" href="style.css?v=170">
-  <script src="app.js?v=170" defer></script>
+  <link rel="stylesheet" href="style.css?v=171">
+  <script src="app.js?v=171" defer></script>
 </head>
 <body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
@@ -19,7 +19,7 @@
       <p class="group">Comece aqui</p>
       <a href="#instalacao">Instalação</a><a href="#terminal">Pelo terminal</a><a href="#python">Em Python</a>
       <p class="group">Uso diário</p>
-      <a href="#pandas">Com Pandas</a><a href="#exportacao">Exportar dados</a><a href="#sessao">Login e sessão</a><a href="#oauth">OAuth para web</a><a href="#painel">Painel e Excel</a><a href="#async">Consultas assíncronas</a><a href="#instituicoes">Instituições</a><a href="#web">Django, Flask e FastAPI</a><a href="#paginacao">URLs e paginação</a>
+      <a href="#pandas">Com Pandas</a><a href="#exportacao">Exportar dados</a><a href="#sessao">Login e sessão</a><a href="#oauth">OAuth para web</a><a href="#painel">Painel e Excel</a><a href="#async">Consultas assíncronas</a><a href="#instituicoes">Instituições</a><a href="#django">Django</a><a href="#flask">Flask</a><a href="#fastapi">FastAPI</a><a href="#paginacao">URLs e paginação</a>
       <p class="group">Referência</p>
       <a href="#retornos">Entender os retornos</a><a href="#contribuir">Endpoints e sugestões</a><a href="#agentes">Comece com sua IA</a><a href="#api">Métodos da API</a><a href="#erros">Erros e validação</a><a href="#testes">Testes</a><a href="#publicacao">Publicação</a>
     </nav>
@@ -320,13 +320,15 @@ suapy --instituicao ifpb periodos
 <p>Em Python, importe <code>Suap</code> e <code>url_instituicao</code> de <code>suapy</code> e use <code>Suap(url_base=url_instituicao(&quot;ifsp&quot;))</code>. Para outro portal, forneça sua URL HTTPS diretamente em <code>url_base</code>. O terminal não usa a sessão do IFRN com outro endereço.</p>
 </section>
 <section id="web">
-<h2>Django, Flask e FastAPI</h2>
-<p>Cadastre um cliente confidencial com Authorization Code e PKCE no SUAP. Configure no servidor as variáveis <code>SUAP_CLIENT_ID</code>, <code>SUAP_CLIENT_SECRET</code> e <code>SUAP_REDIRECT_URI</code>. O retorno deve coincidir exatamente com a URI cadastrada. Use HTTPS fora do ambiente local.</p>
-<p>O adaptador <code>suapy.web.OAuthWeb</code> usa uma sessão armazenada no servidor. Chame <code>fluxo.iniciar(sessao)</code> para gerar a URL e <code>fluxo.concluir(sessao, query)</code> para obter um <code>Perfil</code>. A tentativa expira em dez minutos e é removida no retorno. O aplicativo decide quem pode entrar.</p>
-<h3>Django</h3>
-<p>Instale <code>python -m pip install &quot;suapy[django]&quot;</code>. Habilite as sessões no servidor e o middleware de autenticação do Django. Em <code>urls.py</code>, adicione <code>path(&quot;suap/&quot;, include(&quot;suapy.django&quot;))</code> a <code>urlpatterns</code>, importando <code>path</code> e <code>include</code> de <code>django.urls</code>. Use a rota <code>/suap/entrar/</code> e cadastre o retorno <code>/suap/retorno/</code> com o domínio completo.</p>
-<figure class="code-window editor"><figcaption><span class="window-title">Python · Django, Flask e FastAPI</span></figcaption><pre><code># settings.py
-import os
+<h2>Integrações web</h2>
+<div data-tabs="Framework"><div id="django" data-label="Django">
+<h3>Login com Django</h3><p>Para contas locais, use as rotas prontas. Para exigir aceite antes do login, veja <a href="#django-personalizado">Fluxo próprio</a>.</p>
+<div data-tabs="Guia de Django"><div id="django-config" data-label="Configuração">
+<h4>Prepare o projeto e cadastre o aplicativo</h4>
+<p>O exemplo parte de um projeto Django com um aplicativo chamado <code>contas</code>. Instale a Suapy no mesmo ambiente do <code>manage.py</code>.</p><figure class="code-window terminal"><figcaption><span class="window-title">Terminal</span></figcaption><pre><code>python -m pip install --upgrade &quot;suapy[django]&gt;=1.7&quot;
+python manage.py migrate</code></pre></figure><ol><li>No SUAP da instituição, registre um cliente confidencial com <strong>Authorization Code</strong> e PKCE S256.</li>
+<li>Cadastre <code>https://seusite.exemplo/suap/retorno/</code> substituindo o domínio pelo seu. Para desenvolvimento local, se permitido, use um cliente separado com <code>http://127.0.0.1:8000/suap/retorno/</code>.</li>
+<li>Defina <code>SUAP_CLIENT_ID</code>, <code>SUAP_CLIENT_SECRET</code> e <code>SUAP_REDIRECT_URI</code> no ambiente do servidor. Copie a URL exata, com a barra final. Nunca inclua o segredo no HTML, no Git ou em logs.</li></ol><figure class="code-window editor"><figcaption><span class="window-title">settings.py</span></figcaption><pre><code>import os
 
 SUAP_OAUTH = {
     &quot;client_id&quot;: os.environ[&quot;SUAP_CLIENT_ID&quot;],
@@ -335,11 +337,21 @@ SUAP_OAUTH = {
     &quot;url_base&quot;: os.getenv(&quot;SUAP_URL&quot;, &quot;https://suap.ifrn.edu.br&quot;),
 }
 SUAP_USER_RESOLVER = &quot;contas.acesso.resolver&quot;
-LOGIN_REDIRECT_URL = &quot;/&quot;
-</code></pre></figure>
-<p>Em projetos com vários backends, defina <code>SUAP_AUTH_BACKEND</code> com o caminho de um backend presente em <code>AUTHENTICATION_BACKENDS</code>. O exemplo abaixo pressupõe contas previamente vinculadas e que o username seja a matrícula da instituição configurada. Adapte a consulta se a sua base usar outro identificador.</p>
-<figure class="code-window editor"><figcaption><span class="window-title">Python · Django, Flask e FastAPI</span></figcaption><pre><code># contas/acesso.py
-from django.contrib.auth import get_user_model
+LOGIN_REDIRECT_URL = &quot;/&quot;</code></pre></figure><p>Confira se <code>django.contrib.auth</code> e <code>django.contrib.sessions</code> estão instalados e se <code>SessionMiddleware</code> vem antes de <code>AuthenticationMiddleware</code>. Use sessões no banco ou cache do servidor. O adaptador rejeita sessões em cookies assinados.</p><a href="#django-rotas">Próximo passo · Rotas →</a>
+</div>
+<div id="django-rotas" data-label="Rotas">
+<h4>Adicione as duas rotas de login</h4><p>Inclua as URLs no arquivo principal do projeto. Preserve as demais rotas da aplicação.</p><figure class="code-window editor"><figcaption><span class="window-title">urls.py</span></figcaption><pre><code>from django.urls import include, path
+
+urlpatterns = [
+    path(&quot;suap/&quot;, include(&quot;suapy.django&quot;)),
+    # Demais rotas do projeto
+]</code></pre></figure><figure class="code-window editor"><figcaption><span class="window-title">templates/entrar.html</span></figcaption><pre><code>&lt;a href=&quot;{% url &#x27;suapy:entrar&#x27; %}&quot;&gt;Entrar com o SUAP&lt;/a&gt;</code></pre></figure><dl><dt><code>GET /suap/entrar/</code></dt><dd>Gera o estado e o par PKCE, salva a tentativa na sessão e direciona a pessoa ao SUAP.</dd><dt><code>GET /suap/retorno/</code></dt><dd>Valida a tentativa, troca o código pelo token e consulta o perfil. Só depois o Django chama o resolver de contas.</dd></dl>
+<p>Ao mudar o prefixo <code>suap/</code>, atualize a URI no SUAP e no ambiente. Após o login, o navegador segue para <code>LOGIN_REDIRECT_URL</code>. Use uma página que exista no projeto.</p><a href="#django-contas">Próximo passo · Contas →</a>
+</div>
+<div id="django-contas" data-label="Contas">
+<h4>Escolha quem pode entrar</h4>
+<p>O SUAP confirma a identidade. O seu resolver recebe <code>request</code> e <code>perfil</code> e devolve um usuário Django ou <code>None</code> para negar acesso.</p>
+<p>Este exemplo admite apenas estudantes ativos com uma conta local já vinculada. Ele pressupõe que <code>username</code> é a matrícula verificada de uma única instituição e que ninguém pode escolher livremente esse identificador.</p><figure class="code-window editor"><figcaption><span class="window-title">contas/acesso.py</span></figcaption><pre><code>from django.contrib.auth import get_user_model
 
 def resolver(request, perfil):
     if not perfil.aluno_ativo:
@@ -347,16 +359,81 @@ def resolver(request, perfil):
     return get_user_model().objects.filter(
         username=perfil.matricula, is_active=True,
         is_staff=False, is_superuser=False,
-    ).first()
-</code></pre></figure>
-<h3>Flask e FastAPI</h3>
-<p>Na pasta <a href="https://github.com/kellyson71/suapy/tree/main/docs/examples">docs/examples do repositório</a>, mantenha <code>oauth_demo.py</code> junto dos dois aplicativos. Configure a URI de desenvolvimento como <code>http://127.0.0.1:8000/retorno</code> se a instituição permitir retorno local. Escolha um servidor por vez.</p>
-<figure class="code-window terminal"><figcaption><span class="window-title">Terminal · Django, Flask e FastAPI</span></figcaption><pre><code>python -m pip install &quot;suapy[web]&quot;
-flask --app app_flask run --port 8000
-# Ou, depois de encerrar o Flask
-uvicorn app_fastapi:app --port 8000
-</code></pre></figure>
-<p>Abra <code>http://127.0.0.1:8000/entrar</code>. O retorno exibe nome e vínculo ativo em JSON. Os exemplos guardam até 512 tentativas em memória em um processo e enviam apenas uma chave aleatória no cookie. Para produção, substitua esse armazenamento por sessões compartilhadas com expiração e consumo atômico. Evite registrar as URLs de retorno nos logs.</p>
+    ).first()</code></pre></figure><p>Com mais de uma instituição, use o vínculo verificado entre instituição e matrícula. Se a aplicação cria contas no primeiro acesso, aplique as regras de cadastro antes de devolver o usuário.</p>
+<p>Com vários backends, defina <code>SUAP_AUTH_BACKEND</code> com o caminho de um backend listado em <code>AUTHENTICATION_BACKENDS</code> que consiga recuperar esse usuário. O adaptador chama <code>login()</code> após a aprovação.</p><a href="#django-testes">Próximo passo · Testes →</a>
+</div>
+<div id="django-testes" data-label="Testes">
+<h4>Teste o fluxo completo</h4><figure class="code-window terminal"><figcaption><span class="window-title">Terminal</span></figcaption><pre><code>python manage.py check
+python manage.py runserver 127.0.0.1:8000</code></pre></figure><p>Abra <code>http://127.0.0.1:8000/suap/entrar/</code> com o cliente local configurado. Autorize no SUAP. Uma conta vinculada e ativa deve chegar à página de destino com <code>request.user.is_authenticated</code> verdadeiro.</p>
+<p>Repita cancelando a autorização e com uma conta sem vínculo. Em ambos os casos, verifique que não houve login.</p>
+<div class="table-wrap"><table><thead><tr><th>Sintoma</th><th>O que conferir</th></tr></thead><tbody>
+<tr><td>URI recusada</td><td>Compare protocolo, domínio, porta, caminho e barra final nos dois cadastros.</td></tr>
+<tr><td>403 no retorno</td><td>Verifique cancelamento, cookies, tentativa reutilizada ou expirada após dez minutos e a regra do resolver.</td></tr>
+<tr><td>502 no retorno</td><td>Confira a disponibilidade do SUAP e os endpoints de identificação e vínculos.</td></tr>
+<tr><td>404 após entrar</td><td>Confira se a página indicada em LOGIN_REDIRECT_URL existe.</td></tr>
+</tbody></table></div><a href="#django-personalizado">Precisa exigir aceite antes do login?</a>
+</div>
+<div id="django-personalizado" data-label="Fluxo próprio">
+<h4>Use suas próprias views com OAuthWeb</h4>
+<p>O BoraJunto exige aceite dos termos antes de iniciar o login, sincroniza o perfil local e oferece uma alternativa em falhas técnicas. Para esse tipo de fluxo, mantenha suas views e use <code>OAuthWeb</code> no lugar das rotas prontas.</p><figure class="code-window editor"><figcaption><span class="window-title">views.py · início e retorno</span></figcaption><pre><code>from django.conf import settings
+from django.contrib.auth import login
+from django.http import HttpResponse
+from django.shortcuts import redirect
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST
+from suapy import SuapAuthError, SuapError
+from suapy.web import OAuthWeb
+from .acesso import resolver
+
+@never_cache
+@require_POST
+def entrar(request):
+    if request.POST.get(&quot;aceite&quot;) != &quot;sim&quot;:
+        return HttpResponse(&quot;Aceite os termos.&quot;, status=400)
+    fluxo = OAuthWeb(**settings.SUAP_OAUTH)
+    return redirect(fluxo.iniciar(request.session))
+
+@never_cache
+@require_GET
+def retorno(request):
+    fluxo = OAuthWeb(**settings.SUAP_OAUTH)
+    try:
+        perfil = fluxo.concluir(request.session, request.GET)
+    except SuapAuthError:
+        return HttpResponse(&quot;Autorização não concluída.&quot;, status=403)
+    except SuapError:
+        return HttpResponse(&quot;Falha ao consultar o SUAP.&quot;, status=502)
+    usuario = resolver(request, perfil)
+    if not usuario or not usuario.is_active:
+        return HttpResponse(&quot;Conta sem acesso.&quot;, status=403)
+    login(request, usuario, backend=getattr(settings, &quot;SUAP_AUTH_BACKEND&quot;, None))
+    return redirect(settings.LOGIN_REDIRECT_URL)</code></pre></figure><figure class="code-window editor"><figcaption><span class="window-title">urls.py · substitua o include anterior</span></figcaption><pre><code>from django.urls import path
+from contas import views
+
+urlpatterns = [
+    path(&quot;suap/entrar/&quot;, views.entrar, name=&quot;entrar&quot;),
+    path(&quot;suap/retorno/&quot;, views.retorno, name=&quot;retorno&quot;),
+]</code></pre></figure><figure class="code-window editor"><figcaption><span class="window-title">templates/entrar.html</span></figcaption><pre><code>&lt;form method=&quot;post&quot; action=&quot;{% url &#x27;entrar&#x27; %}&quot;&gt;
+  {% csrf_token %}
+  &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;aceite&quot; value=&quot;sim&quot; required&gt;
+    Aceito os termos de uso
+  &lt;/label&gt;
+  &lt;button type=&quot;submit&quot;&gt;Entrar com o SUAP&lt;/button&gt;
+&lt;/form&gt;</code></pre></figure><p>Use sessões no servidor. O método <code>concluir()</code> consome a tentativa e devolve um <code>Perfil</code>. O exemplo ilustra a validação do formulário. Se precisar registrar o aceite, grave-o na conta aprovada antes de chamar <code>login()</code>.</p>
+</div>
+</div>
+</div>
+<div id="flask" data-label="Flask">
+<h3>Login com Flask</h3><p>Salve <a download href="examples/app_flask.py">app_flask.py</a> e <a download href="examples/oauth_demo.py">oauth_demo.py</a> na mesma pasta. Cadastre um cliente confidencial com Authorization Code e PKCE. Configure no servidor <code>SUAP_CLIENT_ID</code>, <code>SUAP_CLIENT_SECRET</code> e <code>SUAP_REDIRECT_URI</code>. Para o teste local, use <code>http://127.0.0.1:8000/retorno</code> se permitido. Em produção, use HTTPS.</p><figure class="code-window terminal"><figcaption><span class="window-title">Terminal · Flask</span></figcaption><pre><code>python -m pip install &quot;suapy[web]&gt;=1.7&quot;
+flask --app app_flask run --port 8000</code></pre></figure><p>Abra <code>http://127.0.0.1:8000/entrar</code>. O retorno exibe nome e vínculo ativo em JSON. Os exemplos guardam até 512 tentativas em memória em um processo e enviam apenas uma chave aleatória no cookie. Para produção, substitua esse armazenamento por sessões compartilhadas com expiração e consumo atômico. Evite registrar as URLs de retorno nos logs.</p>
+
+</div>
+<div id="fastapi" data-label="FastAPI">
+<h3>Login com FastAPI</h3><p>Salve <a download href="examples/app_fastapi.py">app_fastapi.py</a> e <a download href="examples/oauth_demo.py">oauth_demo.py</a> na mesma pasta. Cadastre um cliente confidencial com Authorization Code e PKCE. Configure no servidor <code>SUAP_CLIENT_ID</code>, <code>SUAP_CLIENT_SECRET</code> e <code>SUAP_REDIRECT_URI</code>. Para o teste local, use <code>http://127.0.0.1:8000/retorno</code> se permitido. Em produção, use HTTPS.</p><figure class="code-window terminal"><figcaption><span class="window-title">Terminal · FastAPI</span></figcaption><pre><code>python -m pip install &quot;suapy[web]&gt;=1.7&quot;
+uvicorn app_fastapi:app --port 8000</code></pre></figure><p>Abra <code>http://127.0.0.1:8000/entrar</code>. O retorno exibe nome e vínculo ativo em JSON. Os exemplos guardam até 512 tentativas em memória em um processo e enviam apenas uma chave aleatória no cookie. Para produção, substitua esse armazenamento por sessões compartilhadas com expiração e consumo atômico. Evite registrar as URLs de retorno nos logs.</p>
+
+</div>
+</div>
 </section>
     <section id="paginacao">
       <h2>URLs e paginação</h2><p>Um prefixo na URL base é preservado nos endpoints do cliente:</p>
