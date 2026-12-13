@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/kellyson71/suapy/main/assets/suapy-logo.png" alt="Suapy — biblioteca Python para a API do SUAP" width="520">
+  <img src="https://raw.githubusercontent.com/kellyson71/suapy/main/assets/suapy-banner.png" alt="Suapy — biblioteca Python para a API do SUAP" width="100%">
 </p>
 
 # Suapy
@@ -17,10 +17,11 @@ podem ter endpoints ou permissões diferentes; a compatibilidade não é garanti
 
 ## Instalação
 
-Requer Python 3.10 ou superior. A versão 1.4 passa a exigir esse mínimo.
+Requer Python 3.10 ou superior.
 
 ```bash
-python -m pip install suapy
+python -m pip install --upgrade suapy
+suapy --version
 ```
 
 Para usar a conversão de dados com Pandas:
@@ -35,7 +36,7 @@ python -m pip install "suapy[pandas]"
 suapy
 ```
 
-Consultas diretas e exportações (1.4.1):
+Consultas diretas e exportações
 
 ```bash
 suapy periodos
@@ -148,6 +149,56 @@ Com um cliente já autenticado, use `suap.obter_perfil()`. O `Perfil` reúne
 `aluno_ativo` indica se há vínculo de aluno ativo. Os dados vêm de
 `/api/rh/eu/` e `/api/rh/meus-vinculos/`.
 
+## OAuth 2.0 para aplicações web
+
+Para entrar pelo site do SUAP, cadastre um cliente confidencial com fluxo Authorization Code. Configure SUAP_CLIENT_ID, SUAP_CLIENT_SECRET e SUAP_REDIRECT_URI no servidor. A URI deve ser idêntica à cadastrada.
+
+Com a Suapy 1.6.0, `gerar_pkce()` cria o verificador e o desafio S256 em uma chamada.
+Use as duas funções no mesmo módulo. Passe a sessão do usuário armazenada no servidor para iniciar e redirecione o navegador para a URL devolvida. Cada tentativa substitui a anterior e vale dez minutos.
+
+```python
+import os
+import secrets
+import time
+from suapy import Suap, gerar_pkce
+
+client_id = os.environ["SUAP_CLIENT_ID"]
+retorno = os.environ["SUAP_REDIRECT_URI"]
+
+
+def iniciar(sessao):
+    state = secrets.token_urlsafe(32)
+    verifier, challenge = gerar_pkce()
+    sessao["oauth"] = (state, verifier, time.time() + 600)
+    with Suap() as cliente:
+        return cliente.url_autorizacao(
+            client_id=client_id, redirect_uri=retorno,
+            state=state, code_challenge=challenge,
+        )
+```
+
+No retorno, passe a mesma sessão e os parâmetros da URL para concluir. Se a pessoa cancelar, ofereça uma nova tentativa. Trate ValueError e SuapError na aplicação. O token OAuth fica em memória e não é renovado automaticamente.
+
+```python
+def concluir(sessao, query):
+    tentativa = sessao.pop("oauth", None)
+    if not tentativa or time.time() >= tentativa[2]:
+        raise ValueError("Tentativa ausente ou expirada.")
+    esperado, verifier, _ = tentativa
+    recebido = query.get("state", "").encode()
+    if not secrets.compare_digest(esperado.encode(), recebido):
+        raise ValueError("Estado inválido.")
+    if "error" in query or not query.get("code"):
+        raise ValueError("Autorização não concluída.")
+    with Suap() as cliente:
+        cliente.login_oauth(
+            code=query["code"], client_id=client_id,
+            client_secret=os.environ["SUAP_CLIENT_SECRET"],
+            redirect_uri=retorno, code_verifier=verifier,
+        )
+        return cliente.obter_perfil()
+```
+
 ## Consultas disponíveis
 
 Os retornos dependem do perfil da conta e dos dados cadastrados na instituição.
@@ -174,7 +225,7 @@ os módulos `usuario` (inclusive `obter_meus_vinculos()`), `infraestrutura` e `p
 Os métodos devolvem o JSON da API sem alterar sua estrutura. Uma consulta pode
 retornar uma lista, um objeto ou uma página com `results` e `next`.
 
-Na 1.4.1, páginas são dicionários que também preservam a URL original em um
+As páginas são dicionários que também preservam a URL original em um
 atributo, para resolver links relativos como `?page=2`. Para um JSON externo,
 use `iterar_resultados(resposta, url_origem="https://servidor/api/lista/")`.
 Prefixos de instalação em `url_base`, como `/suap`, são preservados nos endpoints.
@@ -274,33 +325,3 @@ As mudanças estão no [changelog](https://github.com/kellyson71/suapy/blob/main
 
 Projeto independente, sem afiliação oficial ao IFRN ou ao SUAP.
 Distribuído sob a [licença MIT](https://github.com/kellyson71/suapy/blob/main/LICENSE).
-
-### OAuth 2.0 para aplicações web
-
-No servidor, gere um `state` aleatório e um verificador PKCE exclusivo para cada tentativa.
-Guarde ambos na sessão com validade curta. Envie o navegador para o endereço retornado.
-
-```python
-import base64
-import hashlib
-import secrets
-from suapy import Suap
-
-state = secrets.token_urlsafe(32)
-verifier = secrets.token_urlsafe(48)
-digest = hashlib.sha256(verifier.encode()).digest()
-challenge = base64.urlsafe_b64encode(digest).decode().rstrip("=")
-with Suap() as cliente:
-    url = cliente.url_autorizacao(client_id=client_id, redirect_uri=retorno,
-                                  state=state, code_challenge=challenge)
-```
-
-No retorno, consuma a tentativa uma única vez e valide o estado e a validade antes de trocar o código.
-Mantenha o segredo no servidor. O cliente usa o token em memória, sem renovação automática.
-
-```python
-with Suap() as cliente:
-    cliente.login_oauth(code=code, client_id=client_id, client_secret=segredo,
-                        redirect_uri=retorno, code_verifier=verifier)
-    perfil = cliente.obter_perfil()
-```

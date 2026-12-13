@@ -1,6 +1,6 @@
 include README.md LICENSE CHANGELOG.md CONTRIBUTING.md
-recursive-include docs *.html *.css *.js
+recursive-include docs *.html *.css *.js *.md *.py
 recursive-include scripts *.py
-recursive-include assets *.png
+recursive-include assets *.png *.svg
 prune .private
 global-exclude .pypirc .env

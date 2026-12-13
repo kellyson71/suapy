@@ -15,7 +15,7 @@ from pathlib import Path
 from rich.console import Console
 from rich.table import Table
 
-from suapy import Suap, SuapAuthError, SuapError, parse_horario
+from suapy import __version__, Suap, SuapAuthError, SuapError, parse_horario
 from suapy.modules.ensino import validar_periodo
 
 console = Console(markup=False, stderr=True)
@@ -215,6 +215,9 @@ def executar_consulta(suap, args):
 
 def criar_parser():
     parser = argparse.ArgumentParser(description="Consulte o SUAP pelo terminal.")
+    parser.add_argument("--version", action="version", version=f"suapy {__version__}",
+                        help="mostra a versão instalada e sai")
+
     def comuns(destino, sub=False):
         default = argparse.SUPPRESS if sub else False
         destino.add_argument("--sem-sessao", action="store_true", default=default,

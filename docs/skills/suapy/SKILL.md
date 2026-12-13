@@ -5,7 +5,12 @@ description: Use a biblioteca Python Suapy e seu CLI para autenticar contas SUAP
 
 # Suapy
 
-Referência portátil do Suapy 1.4.1. Use para escrever scripts, integrar identificação de contas, explicar a biblioteca e diagnosticar suas consultas. Este arquivo pode ser lido por agentes que aceitem skills ou fornecido como contexto em uma conversa.
+Referência portátil do Suapy 1.6.0. Use para escrever scripts, integrar identificação de contas, explicar a biblioteca e diagnosticar suas consultas. Este arquivo pode ser lido por agentes que aceitem skills ou fornecido como contexto em uma conversa.
+
+## Aplicações web
+
+Confira a versão com `suapy --version`. A partir da 1.6.0, use `from suapy import gerar_pkce`.
+Gere `verifier, challenge = gerar_pkce()` a cada tentativa. Guarde o verificador e um state aleatório em sessão no servidor com prazo curto. Use `Suap.url_autorizacao` com o desafio. Consuma a tentativa uma vez e valide state, prazo e retorno antes de chamar `Suap.login_oauth`. Não exponha o segredo do cliente. Veja https://kellyson71.github.io/suapy/#oauth.
 
 ## Instalação e fontes
 

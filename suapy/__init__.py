@@ -1,6 +1,7 @@
 from importlib.metadata import PackageNotFoundError, version
 
 from .client import Suap
+from .oauth import gerar_pkce
 from .exceptions import SuapError, SuapAuthError, SuapApiError
 from .perfil import Perfil, Vinculo, autenticar
 from .utils.dados import para_dataframe
@@ -12,4 +13,4 @@ except PackageNotFoundError:  # executando direto do código-fonte, sem instalar
     __version__ = "0+desconhecida"
 
 __all__ = ["Suap", "SuapError", "SuapAuthError", "SuapApiError", "Perfil", "Vinculo",
-           "autenticar", "para_dataframe", "parse_horario"]
+           "autenticar", "gerar_pkce", "para_dataframe", "parse_horario"]

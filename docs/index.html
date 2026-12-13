@@ -6,20 +6,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Documentação do Suapy: consulte a API do SUAP em Python, use o terminal e exporte boletins em CSV ou JSON.">
   <title>Suapy — Documentação</title>
-  <link rel="stylesheet" href="style.css?v=20261024-2">
-  <script src="app.js?v=20261024-2" defer></script>
+  <link rel="stylesheet" href="style.css?v=160">
+  <script src="app.js?v=160" defer></script>
 </head>
 <body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 <div class="layout">
   <aside>
     <a class="wordmark" href="#inicio">suapy</a>
-    <span class="version">DOCUMENTAÇÃO · 1.4.1</span>
+    <span class="version">DOCUMENTAÇÃO · 1.6.0</span>
     <nav aria-label="Seções da documentação">
       <p class="group">Comece aqui</p>
       <a href="#instalacao">Instalação</a><a href="#terminal">Pelo terminal</a><a href="#python">Em Python</a>
       <p class="group">Uso diário</p>
-      <a href="#pandas">Com Pandas</a><a href="#exportacao">Exportar dados</a><a href="#sessao">Login e sessão</a><a href="#paginacao">URLs e paginação</a>
+      <a href="#pandas">Com Pandas</a><a href="#exportacao">Exportar dados</a><a href="#sessao">Login e sessão</a><a href="#oauth">OAuth para web</a><a href="#paginacao">URLs e paginação</a>
       <p class="group">Referência</p>
       <a href="#retornos">Entender os retornos</a><a href="#contribuir">Endpoints e sugestões</a><a href="#agentes">Comece com sua IA</a><a href="#api">Métodos da API</a><a href="#erros">Erros e validação</a><a href="#testes">Testes</a><a href="#publicacao">Publicação</a>
     </nav>
@@ -27,7 +27,7 @@
   <main id="conteudo">
     <div class="topline"><span>Python · API do SUAP · Tema do sistema</span><span><a href="https://github.com/kellyson71/suapy">GitHub</a> &nbsp;/&nbsp; <a href="https://pypi.org/project/suapy/">PyPI</a></span></div>
     <header id="inicio">
-      <img class="brand" src="assets/suapy-logo.png" alt="Suapy, biblioteca Python para a API do SUAP" width="1448" height="1086">
+      <img class="brand" src="assets/suapy-banner.png" alt="Suapy, biblioteca Python para a API do SUAP" width="1440" height="408">
       <h1>Seus dados acadêmicos,<br>em Python ou no terminal.</h1>
       <p class="lead">Consulte notas, faltas, avaliações e horários. Use os métodos em português ou exporte os registros para trabalhar com eles em uma planilha.</p>
       <p>O cliente usa o SUAP do IFRN por padrão. Outras instituições podem ter APIs e permissões diferentes. Este é um projeto independente.</p>
@@ -36,7 +36,8 @@
       <h2>Instalação</h2><p>Use Python 3.10 ou superior. Em um ambiente virtual:</p>
       <figure class="code-window terminal"><figcaption><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title">Terminal · Bash</span><span class="window-language">BASH</span></figcaption><pre><code>python -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade suapy</code></pre></figure>
+python -m pip install --upgrade suapy
+suapy --version</code></pre></figure>
       <p>No Windows, ative com <code>.venv\Scripts\activate</code>. Para conversão em DataFrame, instale <code>python -m pip install "suapy[pandas]"</code>. CSV e JSON não precisam de Pandas.</p>
       <h3>Versão do repositório</h3>
       <figure class="code-window terminal"><figcaption><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title">Terminal · Bash</span><span class="window-language">BASH</span></figcaption><pre><code>git clone https://github.com/kellyson71/suapy.git
@@ -233,7 +234,50 @@ suapy boletim --ano 2026 --periodo 2 --sem-sessao
 suapy --logout</code></pre></figure>
       <p><code>--sem-sessao</code> ignora a sessão existente e não a modifica, mesmo ao sair. <code>--logout</code> remove o arquivo local; não revoga o token no servidor. As duas opções não podem ser combinadas.</p>
       <p>Uma <code>--url-base</code> alternativa não lê nem grava a sessão do IFRN. Você autentica naquela instituição durante a execução.</p>
-      <p>O cliente renova o acesso após um HTTP 401 e repete a chamada uma vez. Falhas de conexão não provocam novas tentativas automáticas.</p>
+      <p>Com JWT e refresh token, o cliente renova o acesso após um HTTP 401 e repete a chamada uma vez. Falhas de conexão não provocam novas tentativas automáticas.</p>
+    </section>
+    <section id="oauth">
+      <h2>OAuth 2.0 para aplicações web</h2>
+      <p>Para entrar pelo site do SUAP, cadastre um cliente confidencial com fluxo Authorization Code. Configure SUAP_CLIENT_ID, SUAP_CLIENT_SECRET e SUAP_REDIRECT_URI no servidor. A URI deve ser idêntica à cadastrada.</p>
+      <h3>1. Gerar a URL de autorização</h3>
+      <p>Desde a versão 1.6.0, <code>gerar_pkce()</code> devolve o verificador privado e o desafio S256. Use as duas funções no mesmo módulo. Passe a sessão do usuário armazenada no servidor para iniciar e redirecione o navegador para a URL devolvida. Cada tentativa substitui a anterior e vale dez minutos.</p>
+      <figure class="code-window editor"><figcaption><span class="window-title">oauth.py · início</span><span class="window-language">PYTHON</span></figcaption><pre><code>import os
+import secrets
+import time
+from suapy import Suap, gerar_pkce
+
+client_id = os.environ[&quot;SUAP_CLIENT_ID&quot;]
+retorno = os.environ[&quot;SUAP_REDIRECT_URI&quot;]
+
+
+def iniciar(sessao):
+    state = secrets.token_urlsafe(32)
+    verifier, challenge = gerar_pkce()
+    sessao[&quot;oauth&quot;] = (state, verifier, time.time() + 600)
+    with Suap() as cliente:
+        return cliente.url_autorizacao(
+            client_id=client_id, redirect_uri=retorno,
+            state=state, code_challenge=challenge,
+        )</code></pre></figure>
+      <h3>2. Validar o retorno e consultar o perfil</h3>
+      <p>No retorno, passe a mesma sessão e os parâmetros da URL para concluir. Se a pessoa cancelar, ofereça uma nova tentativa. Trate ValueError e SuapError na aplicação. O token OAuth fica em memória e não é renovado automaticamente.</p>
+      <figure class="code-window editor"><figcaption><span class="window-title">oauth.py · retorno</span><span class="window-language">PYTHON</span></figcaption><pre><code>def concluir(sessao, query):
+    tentativa = sessao.pop(&quot;oauth&quot;, None)
+    if not tentativa or time.time() &gt;= tentativa[2]:
+        raise ValueError(&quot;Tentativa ausente ou expirada.&quot;)
+    esperado, verifier, _ = tentativa
+    recebido = query.get(&quot;state&quot;, &quot;&quot;).encode()
+    if not secrets.compare_digest(esperado.encode(), recebido):
+        raise ValueError(&quot;Estado inválido.&quot;)
+    if &quot;error&quot; in query or not query.get(&quot;code&quot;):
+        raise ValueError(&quot;Autorização não concluída.&quot;)
+    with Suap() as cliente:
+        cliente.login_oauth(
+            code=query[&quot;code&quot;], client_id=client_id,
+            client_secret=os.environ[&quot;SUAP_CLIENT_SECRET&quot;],
+            redirect_uri=retorno, code_verifier=verifier,
+        )
+        return cliente.obter_perfil()</code></pre></figure>
     </section>
     <section id="paginacao">
       <h2>URLs e paginação</h2><p>Um prefixo na URL base é preservado nos endpoints do cliente:</p>
@@ -283,7 +327,7 @@ horario = suap.ensino.obter_horario_aulas()
 print(horario <span class="syntax-keyword">if</span> horario <span class="syntax-keyword">else</span> <span class="syntax-string">&quot;Horário não informado nos dados do aluno.&quot;</span>)</code></pre></figure><figure class="code-window terminal"><figcaption><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title">Terminal · exemplo quando o horário está ausente</span><span class="window-language">SAÍDA</span></figcaption><pre><code>Horário não informado nos dados do aluno.</code></pre></figure>
     </section>
     <section id="api">
-      <h2>Métodos da API</h2><p>Todos os métodos dependem dos endpoints e das permissões da instituição.</p>
+      <h2>Métodos da API</h2><p>Para integrar uma aplicação web, veja <a href="#oauth">gerar_pkce(), url_autorizacao() e login_oauth()</a>. As consultas dependem dos endpoints e das permissões da instituição.</p>
       <div class="table-wrap"><table><thead><tr><th>Módulo</th><th>Métodos</th></tr></thead><tbody>
       <tr><td><code>ensino</code></td><td><code>obter_dados_aluno()</code>, <code>obter_periodos_letivos()</code>, <code>obter_boletim(ano, periodo)</code>, <code>obter_turmas_virtuais(ano, periodo)</code>, <code>obter_turma_virtual(pk)</code>, <code>obter_proximas_avaliacoes()</code>, <code>obter_mensagens_aluno(status)</code>, <code>obter_requisitos_conclusao()</code>, <code>obter_eventos()</code>, <code>obter_horario_aulas()</code>, <code>obter_diarios(ano=None, periodo=None)</code>.</td></tr>
       <tr><td><code>usuario</code></td><td><code>obter_meus_dados_resumidos()</code>, <code>obter_meus_dados()</code>, <code>obter_meus_vinculos()</code>, <code>obter_historico_funcional()</code>, <code>obter_contracheques()</code>, <code>obter_contracheque_detalhado(ano, mes)</code>.</td></tr>
@@ -343,7 +387,7 @@ unset SUAP_TEST_USERNAME SUAP_TEST_PASSWORD</code></pre></figure>
         <article><h3>Relatar um retorno inesperado</h3><p>Informe método, versão, instituição, resultado esperado e um exemplo anonimizado do retorno ou erro.</p><a href="https://github.com/kellyson71/suapy/issues/new?template=retorno.yml">Relatar problema no retorno</a></article>
       </div>
       <h3>O que está disponível e o que ainda precisa ser verificado?</h3>
-      <p>A <a href="#api">referência de métodos</a> lista o que está implementado na versão 1.4.1. Implementação não garante acesso para todos os perfis, nem validação em todas as instituições. Os testes automatizados simulam respostas da API; uma consulta real depende de conta e permissão.</p>
+      <p>A <a href="#api">referência de métodos</a> lista o que está implementado na versão 1.6.0. Implementação não garante acesso para todos os perfis, nem validação em todas as instituições. Os testes automatizados simulam respostas da API; uma consulta real depende de conta e permissão.</p>
       <p>Funcionalidades ausentes da lista podem ser sugeridas. A disponibilidade de um novo endpoint precisa ser confirmada na API da instituição antes de prometer suporte.</p>
       <p class="note">Ao abrir uma issue, substitua nomes, matrículas e e-mails por valores fictícios. Remova senhas, tokens, cookies e cabeçalhos de autenticação.</p>
     </section>
@@ -376,7 +420,7 @@ unset SUAP_TEST_USERNAME SUAP_TEST_PASSWORD</code></pre></figure>
    ou executar comandos, informe a limitação e forneça os passos necessários.
 
 Ao terminar, pergunte qual funcionalidade quero integrar em seguida.</code></pre></figure>
-      <p>A skill reúne os contratos do Suapy 1.4.1: autenticação, perfil, consultas, paginação, exportações e erros. O local de instalação depende do agente escolhido.</p>
+      <p>A skill reúne os contratos do Suapy 1.6.0: autenticação, perfil, consultas, paginação, exportações e erros. O local de instalação depende do agente escolhido.</p>
       <p><a class="download" href="skills/suapy/SKILL.md" download="SKILL.md">Baixar skill manualmente</a> <a href="skills/suapy/SKILL.md">Ler SKILL.md</a></p>
     </section>
     <footer>Suapy · Projeto independente, sem afiliação ao IFRN ou ao SUAP. <a href="https://github.com/kellyson71/suapy/blob/main/LICENSE">Licença MIT</a>.<br>Encontrou uma diferença na API? <a href="https://github.com/kellyson71/suapy/issues">Abra uma issue</a> sem incluir dados pessoais ou credenciais.</footer>

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "suapy"
-version = "1.5.0"
+version = "1.6.0"
 description = "Cliente Python e interface de terminal para a API do SUAP."
 readme = "README.md"
 requires-python = ">=3.10"

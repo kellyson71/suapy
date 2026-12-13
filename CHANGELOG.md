@@ -1,5 +1,11 @@
 # Alterações
 
+## 1.6.0 — 2026-12-13
+
+- `gerar_pkce()` cria o verificador e o desafio S256 para cada tentativa OAuth.
+- `suapy --version` mostra a versão instalada sem iniciar uma sessão.
+- Novo banner, guia de OAuth para aplicações web e exemplos de uso no terminal.
+
 ## 1.5.0
 
 - Autorização OAuth 2.0 com PKCE para aplicações confidenciais e consulta do perfil com o token de acesso.

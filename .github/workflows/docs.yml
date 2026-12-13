@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir -p docs/assets && cp assets/suapy-logo.png docs/assets/suapy-logo.png
+      - run: mkdir -p docs/assets && cp assets/*.png docs/assets/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
