@@ -17,6 +17,12 @@ podem ter endpoints ou permissões diferentes; a compatibilidade não é garanti
 
 [Painel e Excel](#painel-e-excel) · [Async](#consultas-assíncronas) · [Instituições](#instituições) · [Django, Flask e FastAPI](#django-flask-e-fastapi)
 
+## Novidades da versão 1.7.0
+
+Gere um [painel offline](https://kellyson71.github.io/suapy/painel-demo.html) e exporte consultas para Excel. Para aplicações web, a versão inclui integração com Django, exemplos em Flask e FastAPI e renovação OAuth quando o provedor oferece um refresh token. Use `SuapAsync` para consultar o SUAP sem bloquear o loop de eventos.
+
+[Notas da versão](https://github.com/kellyson71/suapy/releases/tag/v1.7.0) · [Exemplos em Python](https://github.com/kellyson71/suapy/tree/v1.7.0/docs/examples)
+
 ## Instalação
 
 Requer Python 3.10 ou superior.
@@ -37,6 +43,10 @@ python -m pip install "suapy[pandas]"
 ```bash
 suapy
 ```
+
+<img src="https://raw.githubusercontent.com/kellyson71/suapy/v1.7.0/assets/cli.png" alt="Boletim no terminal com cinco disciplinas, horas, faltas e médias" width="740">
+
+*Exemplo com dados fictícios. As colunas dependem da resposta da instituição.*
 
 Consultas diretas e exportações
 
@@ -253,10 +263,25 @@ Veja o [painel com dados fictícios](https://kellyson71.github.io/suapy/painel-d
 ```bash
 suapy painel --saida progresso.html
 python -m pip install "suapy[excel]"
-suapy periodos --formato xlsx --saida periodos.xlsx
+suapy boletim --ano 2026 --periodo 2 --formato xlsx --saida boletim.xlsx
 ```
 
 No Python, use `from suapy import para_excel` e passe uma lista de dicionários ou um iterador, por exemplo `para_excel(cliente.iterar_resultados(pagina), "dados.xlsx")`. Cada campo vira uma coluna. O Excel recebe fórmulas e links como texto. Dados aninhados ficam em JSON. Os dois formatos exigem um arquivo novo. Evite compartilhar relatórios com dados pessoais.
+
+### Painel de progresso
+
+<img src="https://raw.githubusercontent.com/kellyson71/suapy/v1.7.0/assets/painel.png" alt="Painel com 75% do curso concluído e horas pendentes por requisito" width="520">
+
+### Boletim em Excel
+
+<img src="https://raw.githubusercontent.com/kellyson71/suapy/v1.7.0/assets/xlsx.png" alt="Prévia da planilha gerada com o mesmo boletim" width="740">
+
+As prévias usam dados fictícios. Para gerar os dois arquivos sem login, instale o extra `excel` e execute os scripts na raiz do repositório.
+
+```bash
+python docs/examples/painel_demo.py
+python docs/examples/boletim_demo.py
+```
 
 ## Consultas assíncronas
 

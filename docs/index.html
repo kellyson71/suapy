@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="color-scheme" content="light dark">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Documentação do Suapy: consulte a API do SUAP em Python, use o terminal e exporte boletins em CSV ou JSON.">
+  <meta name="description" content="Documentação do Suapy: consulte a API do SUAP em Python, use o terminal e gere painéis e exporte boletins em Excel, CSV ou JSON.">
   <title>Suapy — Documentação</title>
-  <link rel="stylesheet" href="style.css?v=160">
-  <script src="app.js?v=160" defer></script>
+  <link rel="stylesheet" href="style.css?v=170">
+  <script src="app.js?v=170" defer></script>
 </head>
 <body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
@@ -31,6 +31,7 @@
       <h1>Seus dados acadêmicos,<br>em Python ou no terminal.</h1>
       <p class="lead">Consulte notas, faltas, avaliações e horários. Use os métodos em português ou exporte os registros para trabalhar com eles em uma planilha.</p>
       <p>O cliente usa o SUAP do IFRN por padrão. Outras instituições podem ter APIs e permissões diferentes. Este é um projeto independente.</p>
+      <p class="note"><strong>Suapy 1.7.0</strong> · <a href="#painel">Painel e Excel</a> · <a href="#async">Consultas assíncronas</a> · <a href="#web">Integrações web</a> · <a href="https://github.com/kellyson71/suapy/releases/tag/v1.7.0">Notas da versão</a></p>
     </header>
     <section id="instalacao">
       <h2>Instalação</h2><p>Use Python 3.10 ou superior. Em um ambiente virtual:</p>
@@ -52,6 +53,7 @@ suapy turmas --ano 2026 --periodo 2
 suapy avaliacoes
 suapy mensagens --status nao_lidas
 suapy progresso</code></pre></figure>
+<figure class="preview"><a href="assets/cli.png"><img loading="lazy" src="assets/cli.png" alt="Boletim no terminal com cinco disciplinas, horas, faltas e médias"></a><figcaption>Boletim no terminal com cinco disciplinas, horas, faltas e médias. Dados fictícios.</figcaption></figure>
       <p>Escolha ano e período a partir de <code>suapy periodos</code>; os valores do exemplo não garantem que existam registros na sua conta. Use <code>suapy --help</code> ou <code>suapy boletim --help</code> para ver as opções.</p>
       <div class="table-wrap"><table><thead><tr><th>Opção</th><th>Uso</th></tr></thead><tbody>
       <tr><td><code>--formato tabela|json|csv|xlsx</code></td><td>Formato da consulta; o padrão é tabela.</td></tr>
@@ -284,9 +286,13 @@ def iniciar(sessao):
 <p>Veja o <a href="painel-demo.html">painel com dados fictícios</a> ou gere um relatório com os dados da sua conta. Abra o HTML no navegador. O arquivo funciona offline e mostra o percentual informado pelo SUAP e as horas por requisito. Execute o comando de novo com outro nome para atualizar os dados.</p>
 <figure class="code-window terminal"><figcaption><span class="window-title">Terminal · Painel e Excel</span></figcaption><pre><code>suapy painel --saida progresso.html
 python -m pip install &quot;suapy[excel]&quot;
-suapy periodos --formato xlsx --saida periodos.xlsx
+suapy boletim --ano 2026 --periodo 2 --formato xlsx --saida boletim.xlsx
 </code></pre></figure>
 <p>No Python, use <code>from suapy import para_excel</code> e passe uma lista de dicionários ou um iterador, por exemplo <code>para_excel(cliente.iterar_resultados(pagina), &quot;dados.xlsx&quot;)</code>. Cada campo vira uma coluna. O Excel recebe fórmulas e links como texto. Dados aninhados ficam em JSON. Os dois formatos exigem um arquivo novo. Evite compartilhar relatórios com dados pessoais.</p>
+<h3>Veja os resultados sem entrar no SUAP</h3>
+<p>Abra o <a href="painel-demo.html">painel de demonstração</a>. Para reproduzir os arquivos com o extra <code>excel</code> instalado, baixe e execute <a href="examples/boletim_demo.py" download>boletim_demo.py</a> e <a href="examples/painel_demo.py" download>painel_demo.py</a> em uma pasta vazia.</p>
+<figure class="preview"><a href="assets/painel.png"><img loading="lazy" src="assets/painel.png" alt="Painel com 75% do curso concluído e horas pendentes por requisito"></a><figcaption>Painel com 75% do curso concluído e horas pendentes por requisito. Dados fictícios.</figcaption></figure>
+<figure class="preview"><a href="assets/xlsx.png"><img loading="lazy" src="assets/xlsx.png" alt="Prévia da planilha gerada com o mesmo boletim"></a><figcaption>Prévia da planilha gerada com o mesmo boletim. Dados fictícios.</figcaption></figure>
 </section>
 <section id="async">
 <h2>Consultas assíncronas</h2>

@@ -1,11 +1,11 @@
 # Alterações
 
-## 1.7.0
+## 1.7.0 — 2026-12-13
 
 - Integração Django com resolução explícita de contas, fluxo OAuthWeb e exemplos para Flask e FastAPI.
 - Renovação OAuth após HTTP 401 quando o provedor emite refresh token, com suporte a rotação.
 - SuapAsync com consultas e paginação assíncronas.
-- Painel acadêmico HTML local e exportação XLSX opcional.
+- Painel acadêmico HTML local e exportação XLSX opcional, com exemplos reproduzíveis sem login.
 - Atalhos de endereço para IFRN, IFSP e IFPB. A disponibilidade da API depende de cada instituição.
 - Fechar o cliente agora descarta as credenciais da sessão.
 
