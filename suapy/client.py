@@ -33,6 +33,7 @@ class Suap:
         self.verificar_ssl = verificar_ssl
         self.timeout = timeout
         self.sessao = requests.Session()
+        self._oauth_auth = None
         self.token = None
         self.refresh_token = None
         self.usuario = ModuloUsuario(self)
@@ -42,6 +43,7 @@ class Suap:
 
     def fechar(self):
         """Libera conexões HTTP; não revoga tokens no servidor."""
+        self.logout()
         self.sessao.close()
 
     def __enter__(self):
@@ -52,6 +54,7 @@ class Suap:
 
     def logout(self):
         """Remove credenciais da memória; não revoga tokens no servidor."""
+        self._oauth_auth = None
         self.token = self.refresh_token = None
         self.sessao.headers.pop("Authorization", None)
 
@@ -124,6 +127,9 @@ class Suap:
             "redirect_uri": redirect_uri,
             "code_verifier": code_verifier,
         }, auth=(client_id, client_secret))
+        self._tokens_oauth(resposta, (client_id, client_secret))
+
+    def _tokens_oauth(self, resposta, auth):
         if resposta.status_code == 400:
             raise SuapAuthError("O SUAP recusou a autorização.")
         dados = self._decodificar(resposta)
@@ -132,6 +138,13 @@ class Suap:
         token = dados.get("access_token")
         if not isinstance(token, str) or not token or any(c.isspace() for c in token):
             raise SuapAuthError("Token OAuth inválido.")
+        refresh = dados.get("refresh_token", self.refresh_token)
+        if "refresh_token" in dados and (
+            not isinstance(refresh, str) or not refresh or any(c.isspace() for c in refresh)
+        ):
+            raise SuapAuthError("Refresh token OAuth inválido.")
+        self._oauth_auth = auth if refresh else None
+        self.refresh_token = refresh
         self.token = token
         self._atualizar_cabecalho_auth()
 
@@ -152,6 +165,12 @@ class Suap:
         """Renova o acesso e preserva eventual rotação do refresh token."""
         if not self.refresh_token:
             raise SuapAuthError("Nenhum refresh token disponível para renovação.")
+        if self._oauth_auth:
+            resposta = self._enviar("POST", "/o/token/", data={
+                "grant_type": "refresh_token", "refresh_token": self.refresh_token,
+            }, auth=self._oauth_auth)
+            self._tokens_oauth(resposta, self._oauth_auth)
+            return True
         dados = self._decodificar(self._enviar(
             "POST", "/api/token/refresh", json={"refresh": self.refresh_token}))
         self._validar_tokens(dados)

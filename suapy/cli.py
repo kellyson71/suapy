@@ -16,6 +16,9 @@ from rich.console import Console
 from rich.table import Table
 
 from suapy import __version__, Suap, SuapAuthError, SuapError, parse_horario
+from suapy.instituicoes import INSTITUICOES, url_instituicao
+from suapy.painel import salvar_painel
+from suapy.utils.dados import para_excel
 from suapy.modules.ensino import validar_periodo
 
 console = Console(markup=False, stderr=True)
@@ -181,6 +184,10 @@ def exportar(dados, formato):
 
 def executar_consulta(suap, args):
     ensino = suap.ensino
+    if args.comando == "painel":
+        salvar_painel(ensino.obter_requisitos_conclusao(), args.saida)
+        console.print(f"Painel salvo em {args.saida}")
+        return
     consultas = {
         "boletim": lambda: ensino.obter_boletim(args.ano, args.periodo),
         "turmas": lambda: ensino.obter_turmas_virtuais(args.ano, args.periodo),
@@ -192,6 +199,9 @@ def executar_consulta(suap, args):
     dados = consultas[args.comando]()
     if args.comando != "progresso":
         dados = list(suap.iterar_resultados(dados))
+    if args.formato == "xlsx":
+        para_excel(dados, args.saida)
+        return
     if args.formato == "tabela":
         registros = dados if isinstance(dados, list) else [dados]
         if not registros:
@@ -225,13 +235,18 @@ def criar_parser():
         destino.add_argument("--url-base", default=argparse.SUPPRESS if sub else "https://suap.ifrn.edu.br",
                              help="URL da instituição; URLs alternativas não usam sessão em disco")
     comuns(parser)
+    parser.add_argument("--instituicao", choices=sorted(INSTITUICOES),
+                        help="seleciona o endereço do SUAP antes do comando")
     parser.add_argument("--logout", action="store_true", help="remove a sessão local e sai")
     comandos = parser.add_subparsers(dest="comando")
+    painel = comandos.add_parser("painel", help="gera um painel acadêmico HTML local")
+    comuns(painel, sub=True)
+    painel.add_argument("--saida", type=Path, required=True)
     for nome in ("boletim", "turmas", "periodos", "avaliacoes", "mensagens", "progresso"):
         sub = comandos.add_parser(nome)
         comuns(sub, sub=True)
-        sub.add_argument("--formato", choices=("tabela", "json", "csv"), default="tabela")
-        sub.add_argument("--saida", type=Path, help="novo arquivo para exportação CSV/JSON")
+        sub.add_argument("--formato", choices=("tabela", "json", "csv", "xlsx"), default="tabela")
+        sub.add_argument("--saida", type=Path, help="novo arquivo para exportação CSV/JSON/XLSX")
         if nome in ("boletim", "turmas"):
             sub.add_argument("--ano", required=True)
             sub.add_argument("--periodo", required=True)
@@ -243,11 +258,20 @@ def criar_parser():
 def main():
     parser = criar_parser()
     args = parser.parse_args()
+    if args.instituicao:
+        if args.url_base != "https://suap.ifrn.edu.br":
+            parser.error("Escolha --url-base ou --instituicao.")
+        args.url_base = url_instituicao(args.instituicao)
     if args.logout and (args.sem_sessao or args.comando):
         parser.error("--logout não pode ser combinado com consultas ou --sem-sessao.")
-    if args.comando:
+    if args.comando == "painel":
+        if args.saida.suffix.lower() != ".html":
+            parser.error("Use --saida painel.html.")
+    elif args.comando:
+        if args.formato == "xlsx" and (not args.saida or args.saida.suffix.lower() != ".xlsx"):
+            parser.error("XLSX exige --saida arquivo.xlsx.")
         if args.saida and args.formato == "tabela":
-            parser.error("--saida exige --formato json ou csv.")
+            parser.error("--saida exige --formato json, csv ou xlsx.")
         if args.comando in ("boletim", "turmas"):
             try:
                 args.ano, args.periodo = validar_periodo(args.ano, args.periodo)
@@ -292,7 +316,7 @@ def main():
     except (KeyboardInterrupt, EOFError):
         console.print("\nEncerrado.")
         raise SystemExit(130)
-    except (SuapError, OSError, ValueError) as exc:
+    except (SuapError, OSError, ValueError, ImportError) as exc:
         console.print(f"Erro: {exc}")
         raise SystemExit(1) from exc
 

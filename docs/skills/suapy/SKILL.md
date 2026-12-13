@@ -5,7 +5,14 @@ description: Use a biblioteca Python Suapy e seu CLI para autenticar contas SUAP
 
 # Suapy
 
-Referência portátil do Suapy 1.6.0. Use para escrever scripts, integrar identificação de contas, explicar a biblioteca e diagnosticar suas consultas. Este arquivo pode ser lido por agentes que aceitem skills ou fornecido como contexto em uma conversa.
+Referência portátil do Suapy 1.7.0. Use para escrever scripts, integrar identificação de contas, explicar a biblioteca e diagnosticar suas consultas. Este arquivo pode ser lido por agentes que aceitem skills ou fornecido como contexto em uma conversa.
+
+## Recursos da 1.7.0
+
+- Use `SuapAsync` com `async with`, await nas consultas e async for na paginação.
+- Use `suapy painel --saida progresso.html` ou `para_excel(registros, "dados.xlsx")` com o extra excel.
+- Selecione o endereço com `url_instituicao("ifsp")` ou `--instituicao ifpb`. Confira a compatibilidade antes de usar.
+- Para aplicações web use `suapy.web.OAuthWeb` com sessão no servidor, ou inclua `suapy.django`. O cliente tenta renovar após 401 se receber refresh token. Exemplos em https://kellyson71.github.io/suapy/#web.
 
 ## Aplicações web
 
@@ -150,7 +157,7 @@ suapy --logout
 
 Ano e período acima são exemplos. Consulte `suapy --help` e o help do subcomando para opções da versão instalada.
 
-- Consultas diretas aceitam `--formato tabela|json|csv`; padrão tabela. `--saida` exige JSON/CSV e cria arquivo sem sobrescrever. Listagens exportadas incluem todas as páginas e são reunidas em memória.
+- Consultas diretas aceitam `--formato tabela|json|csv|xlsx`; padrão tabela. `--saida` exige JSON/CSV/XLSX nas consultas e cria arquivo sem sobrescrever. Listagens exportadas incluem todas as páginas e são reunidas em memória.
 - Prompts e avisos vão para stderr; JSON/CSV para stdout ou arquivo. Redirecionar com `>` pode sobrescrever e usa permissões do shell.
 - JSON mantém objetos/listas. CSV reúne as chaves como colunas, serializa valores aninhados em JSON, deixa ausentes vazios e prefixa textos semelhantes a fórmulas com apóstrofo.
 - CLI do IFRN salva refresh token em `~/.suapy/session.json`, sem senha. O token é credencial em texto simples. POSIX: pasta 700, arquivo 600.
