@@ -1,6 +1,6 @@
 """Cliente HTTP do SUAP."""
 
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urlencode, urljoin, urlsplit
 
 import requests
 
@@ -102,6 +102,38 @@ class Suap:
         if "refresh" in dados and (not isinstance(dados["refresh"], str)
                                    or not dados["refresh"].strip()):
             raise SuapAuthError("Refresh token inválido.")
+
+    def url_autorizacao(self, *, client_id, redirect_uri, state, code_challenge, scope=None):
+        parametros = {
+            "response_type": "code",
+            "client_id": client_id,
+            "redirect_uri": redirect_uri,
+            "state": state,
+            "code_challenge": code_challenge,
+            "code_challenge_method": "S256",
+        }
+        if scope:
+            parametros["scope"] = scope
+        return self._url("/o/authorize/") + "?" + urlencode(parametros)
+
+    def login_oauth(self, *, code, client_id, client_secret, redirect_uri, code_verifier):
+        self.logout()
+        resposta = self._enviar("POST", "/o/token/", data={
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": redirect_uri,
+            "code_verifier": code_verifier,
+        }, auth=(client_id, client_secret))
+        if resposta.status_code == 400:
+            raise SuapAuthError("O SUAP recusou a autorização.")
+        dados = self._decodificar(resposta)
+        if not isinstance(dados, dict) or str(dados.get("token_type")).lower() != "bearer":
+            raise SuapAuthError("Resposta OAuth inválida.")
+        token = dados.get("access_token")
+        if not isinstance(token, str) or not token or any(c.isspace() for c in token):
+            raise SuapAuthError("Token OAuth inválido.")
+        self.token = token
+        self._atualizar_cabecalho_auth()
 
     def login(self, usuario, senha):
         """Autentica uma conta e guarda seus tokens em memória."""
