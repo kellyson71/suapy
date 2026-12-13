@@ -15,6 +15,14 @@ podem ter endpoints ou permissões diferentes; a compatibilidade não é garanti
 [Documentação completa](https://kellyson71.github.io/suapy/) ·
 [Fonte da documentação](https://github.com/kellyson71/suapy/tree/main/docs)
 
+[Painel e Excel](#painel-e-excel) · [Async](#consultas-assíncronas) · [Instituições](#instituições) · [Django, Flask e FastAPI](#django-flask-e-fastapi)
+
+## Novidades da versão 1.7.0
+
+Gere um [painel offline](https://kellyson71.github.io/suapy/painel-demo.html) e exporte consultas para Excel. Para aplicações web, a versão inclui integração com Django, exemplos em Flask e FastAPI e renovação OAuth quando o provedor oferece um refresh token. Use `SuapAsync` para consultar o SUAP sem bloquear o loop de eventos.
+
+[Notas da versão](https://github.com/kellyson71/suapy/releases/tag/v1.7.0) · [Exemplos em Python](https://github.com/kellyson71/suapy/tree/v1.7.0/docs/examples)
+
 ## Instalação
 
 Requer Python 3.10 ou superior.
@@ -35,6 +43,10 @@ python -m pip install "suapy[pandas]"
 ```bash
 suapy
 ```
+
+<img src="https://raw.githubusercontent.com/kellyson71/suapy/v1.7.0/assets/cli.png" alt="Boletim no terminal com cinco disciplinas, horas, faltas e médias" width="740">
+
+*Exemplo com dados fictícios. As colunas dependem da resposta da instituição.*
 
 Consultas diretas e exportações
 
@@ -177,7 +189,7 @@ def iniciar(sessao):
         )
 ```
 
-No retorno, passe a mesma sessão e os parâmetros da URL para concluir. Se a pessoa cancelar, ofereça uma nova tentativa. Trate ValueError e SuapError na aplicação. O token OAuth fica em memória e não é renovado automaticamente.
+No retorno, passe a mesma sessão e os parâmetros da URL para concluir. Se a pessoa cancelar, ofereça uma nova tentativa. Trate ValueError e SuapError na aplicação. Se o servidor fornecer um refresh token OAuth, o cliente guarda as credenciais de renovação em memória. Após um HTTP 401, ele tenta renovar em /o/token/ e repetir a consulta uma única vez. Aceita a rotação do refresh token. Sem esse token, é preciso autorizar de novo. Ao fechar o cliente, as credenciais são descartadas.
 
 ```python
 def concluir(sessao, query):
@@ -243,6 +255,115 @@ for avaliacao in suap.iterar_resultados(resposta):
 
 O iterador rejeita links de outra origem e ciclos de paginação. Ele não ordena
 os registros; a primeira avaliação recebida não é necessariamente a próxima por data.
+
+## Painel e Excel
+
+Veja o [painel com dados fictícios](https://kellyson71.github.io/suapy/painel-demo.html) ou gere um relatório com os dados da sua conta. Abra o HTML no navegador. O arquivo funciona offline e mostra o percentual informado pelo SUAP e as horas por requisito. Execute o comando de novo com outro nome para atualizar os dados.
+
+```bash
+suapy painel --saida progresso.html
+python -m pip install "suapy[excel]"
+suapy boletim --ano 2026 --periodo 2 --formato xlsx --saida boletim.xlsx
+```
+
+No Python, use `from suapy import para_excel` e passe uma lista de dicionários ou um iterador, por exemplo `para_excel(cliente.iterar_resultados(pagina), "dados.xlsx")`. Cada campo vira uma coluna. O Excel recebe fórmulas e links como texto. Dados aninhados ficam em JSON. Os dois formatos exigem um arquivo novo. Evite compartilhar relatórios com dados pessoais.
+
+### Painel de progresso
+
+<img src="https://raw.githubusercontent.com/kellyson71/suapy/v1.7.0/assets/painel.png" alt="Painel com 75% do curso concluído e horas pendentes por requisito" width="520">
+
+### Boletim em Excel
+
+<img src="https://raw.githubusercontent.com/kellyson71/suapy/v1.7.0/assets/xlsx.png" alt="Prévia da planilha gerada com o mesmo boletim" width="740">
+
+As prévias usam dados fictícios. Para gerar os dois arquivos sem login, instale o extra `excel` e execute os scripts na raiz do repositório.
+
+```bash
+python docs/examples/painel_demo.py
+python docs/examples/boletim_demo.py
+```
+
+## Consultas assíncronas
+
+```python
+import asyncio
+from getpass import getpass
+from suapy import SuapAsync
+
+async def consultar(matricula, senha):
+    async with SuapAsync() as cliente:
+        await cliente.login(matricula, senha)
+        pagina = await cliente.ensino.obter_periodos_letivos()
+        async for periodo in cliente.iterar_resultados(pagina):
+            print(periodo)
+
+asyncio.run(consultar(input("Matrícula: "), getpass("Senha: ")))
+```
+
+O adaptador executa as requisições em uma thread por cliente e preserva a ordem das consultas na mesma sessão. Use clientes distintos para contas diferentes. Cancelar uma tarefa não interrompe uma requisição HTTP já iniciada. O fechamento aguarda a fila. O método local `url_autorizacao()` é síncrono.
+
+## Instituições
+
+O padrão é o IFRN. Há atalhos para os portais do [IFSP](https://suap.ifsp.edu.br/accounts/login/) e do [IFPB](https://portalv1.ifpb.edu.br/ti/sistemas/servicos/suap/sobre-o-suap). Eles selecionam o endereço de acesso. Confirme com a instituição se ela oferece os endpoints e permissões necessários. As consultas autenticadas fora do IFRN ainda não foram validadas.
+
+```bash
+suapy --instituicao ifsp periodos
+suapy --instituicao ifpb periodos
+```
+
+Em Python, importe `Suap` e `url_instituicao` de `suapy` e use `Suap(url_base=url_instituicao("ifsp"))`. Para outro portal, forneça sua URL HTTPS diretamente em `url_base`. O terminal não usa a sessão do IFRN com outro endereço.
+
+## Django, Flask e FastAPI
+
+Cadastre um cliente confidencial com Authorization Code e PKCE no SUAP. Configure no servidor as variáveis `SUAP_CLIENT_ID`, `SUAP_CLIENT_SECRET` e `SUAP_REDIRECT_URI`. O retorno deve coincidir exatamente com a URI cadastrada. Use HTTPS fora do ambiente local.
+
+O adaptador `suapy.web.OAuthWeb` usa uma sessão armazenada no servidor. Chame `fluxo.iniciar(sessao)` para gerar a URL e `fluxo.concluir(sessao, query)` para obter um `Perfil`. A tentativa expira em dez minutos e é removida no retorno. O aplicativo decide quem pode entrar.
+
+### Django
+
+Instale `python -m pip install "suapy[django]"`. Habilite as sessões no servidor e o middleware de autenticação do Django. Em `urls.py`, adicione `path("suap/", include("suapy.django"))` a `urlpatterns`, importando `path` e `include` de `django.urls`. Use a rota `/suap/entrar/` e cadastre o retorno `/suap/retorno/` com o domínio completo.
+
+```python
+# settings.py
+import os
+
+SUAP_OAUTH = {
+    "client_id": os.environ["SUAP_CLIENT_ID"],
+    "client_secret": os.environ["SUAP_CLIENT_SECRET"],
+    "redirect_uri": os.environ["SUAP_REDIRECT_URI"],
+    "url_base": os.getenv("SUAP_URL", "https://suap.ifrn.edu.br"),
+}
+SUAP_USER_RESOLVER = "contas.acesso.resolver"
+LOGIN_REDIRECT_URL = "/"
+```
+
+Em projetos com vários backends, defina `SUAP_AUTH_BACKEND` com o caminho de um backend presente em `AUTHENTICATION_BACKENDS`. O exemplo abaixo pressupõe contas previamente vinculadas e que o username seja a matrícula da instituição configurada. Adapte a consulta se a sua base usar outro identificador.
+
+```python
+# contas/acesso.py
+from django.contrib.auth import get_user_model
+
+def resolver(request, perfil):
+    if not perfil.aluno_ativo:
+        return None
+    return get_user_model().objects.filter(
+        username=perfil.matricula, is_active=True,
+        is_staff=False, is_superuser=False,
+    ).first()
+```
+
+### Flask e FastAPI
+
+Na pasta [docs/examples do repositório](https://github.com/kellyson71/suapy/tree/main/docs/examples), mantenha `oauth_demo.py` junto dos dois aplicativos. Configure a URI de desenvolvimento como `http://127.0.0.1:8000/retorno` se a instituição permitir retorno local. Escolha um servidor por vez.
+
+```bash
+python -m pip install "suapy[web]"
+flask --app app_flask run --port 8000
+# Ou, depois de encerrar o Flask
+uvicorn app_fastapi:app --port 8000
+```
+
+Abra `http://127.0.0.1:8000/entrar`. O retorno exibe nome e vínculo ativo em JSON. Os exemplos guardam até 512 tentativas em memória em um processo e enviam apenas uma chave aleatória no cookie. Para produção, substitua esse armazenamento por sessões compartilhadas com expiração e consumo atômico. Evite registrar as URLs de retorno nos logs.
 
 ## Análise com Pandas
 

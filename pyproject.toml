@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "suapy"
-version = "1.6.0"
+version = "1.7.0"
 description = "Cliente Python e interface de terminal para a API do SUAP."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -25,6 +25,10 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
+excel = ["XlsxWriter>=3.1"]
+django = ["Django>=4.2"]
+web = ["Flask>=3", "fastapi>=0.110", "uvicorn>=0.25"]
+testes = ["openpyxl>=3.1", "httpx>=0.27,<1"]
 pandas = ["pandas>=1.5"]
 dev = ["pytest>=7", "build>=1", "twine>=6"]
 

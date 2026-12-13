@@ -143,7 +143,7 @@ def test_autorizacao_oauth():
 
 @pytest.mark.parametrize("status, dados", [
     (400, {}), (200, {}), (200, {"token_type": "Bearer", "access_token": " "}),
-    (200, {"token_type": "Bearer", "access_token": "novo", "refresh_token": "ignorado"}),
+    (200, {"token_type": "Bearer", "access_token": "novo", "refresh_token": "rotativo"}),
 ])
 def test_login_oauth(status, dados):
     with Suap() as cliente:
@@ -158,7 +158,7 @@ def test_login_oauth(status, dados):
             with pytest.raises(SuapAuthError):
                 cliente.login_oauth(**params)
             assert cliente.token is None
-        assert cliente.refresh_token is None
+        assert cliente.refresh_token == dados.get("refresh_token")
         chamada = cliente.sessao.request.call_args
         assert chamada.args[1].endswith("/o/token/")
         assert chamada.kwargs["data"]["code_verifier"] == "prova"

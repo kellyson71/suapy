@@ -4,22 +4,22 @@
   <meta charset="utf-8">
   <meta name="color-scheme" content="light dark">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Documentação do Suapy: consulte a API do SUAP em Python, use o terminal e exporte boletins em CSV ou JSON.">
+  <meta name="description" content="Documentação do Suapy: consulte a API do SUAP em Python, use o terminal e gere painéis e exporte boletins em Excel, CSV ou JSON.">
   <title>Suapy — Documentação</title>
-  <link rel="stylesheet" href="style.css?v=160">
-  <script src="app.js?v=160" defer></script>
+  <link rel="stylesheet" href="style.css?v=170">
+  <script src="app.js?v=170" defer></script>
 </head>
 <body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 <div class="layout">
   <aside>
     <a class="wordmark" href="#inicio">suapy</a>
-    <span class="version">DOCUMENTAÇÃO · 1.6.0</span>
+    <span class="version">DOCUMENTAÇÃO · 1.7.0</span>
     <nav aria-label="Seções da documentação">
       <p class="group">Comece aqui</p>
       <a href="#instalacao">Instalação</a><a href="#terminal">Pelo terminal</a><a href="#python">Em Python</a>
       <p class="group">Uso diário</p>
-      <a href="#pandas">Com Pandas</a><a href="#exportacao">Exportar dados</a><a href="#sessao">Login e sessão</a><a href="#oauth">OAuth para web</a><a href="#paginacao">URLs e paginação</a>
+      <a href="#pandas">Com Pandas</a><a href="#exportacao">Exportar dados</a><a href="#sessao">Login e sessão</a><a href="#oauth">OAuth para web</a><a href="#painel">Painel e Excel</a><a href="#async">Consultas assíncronas</a><a href="#instituicoes">Instituições</a><a href="#web">Django, Flask e FastAPI</a><a href="#paginacao">URLs e paginação</a>
       <p class="group">Referência</p>
       <a href="#retornos">Entender os retornos</a><a href="#contribuir">Endpoints e sugestões</a><a href="#agentes">Comece com sua IA</a><a href="#api">Métodos da API</a><a href="#erros">Erros e validação</a><a href="#testes">Testes</a><a href="#publicacao">Publicação</a>
     </nav>
@@ -31,6 +31,7 @@
       <h1>Seus dados acadêmicos,<br>em Python ou no terminal.</h1>
       <p class="lead">Consulte notas, faltas, avaliações e horários. Use os métodos em português ou exporte os registros para trabalhar com eles em uma planilha.</p>
       <p>O cliente usa o SUAP do IFRN por padrão. Outras instituições podem ter APIs e permissões diferentes. Este é um projeto independente.</p>
+      <p class="note"><strong>Suapy 1.7.0</strong> · <a href="#painel">Painel e Excel</a> · <a href="#async">Consultas assíncronas</a> · <a href="#web">Integrações web</a> · <a href="https://github.com/kellyson71/suapy/releases/tag/v1.7.0">Notas da versão</a></p>
     </header>
     <section id="instalacao">
       <h2>Instalação</h2><p>Use Python 3.10 ou superior. Em um ambiente virtual:</p>
@@ -52,10 +53,11 @@ suapy turmas --ano 2026 --periodo 2
 suapy avaliacoes
 suapy mensagens --status nao_lidas
 suapy progresso</code></pre></figure>
+<figure class="preview"><a href="assets/cli.png"><img loading="lazy" src="assets/cli.png" alt="Boletim no terminal com cinco disciplinas, horas, faltas e médias"></a><figcaption>Boletim no terminal com cinco disciplinas, horas, faltas e médias. Dados fictícios.</figcaption></figure>
       <p>Escolha ano e período a partir de <code>suapy periodos</code>; os valores do exemplo não garantem que existam registros na sua conta. Use <code>suapy --help</code> ou <code>suapy boletim --help</code> para ver as opções.</p>
       <div class="table-wrap"><table><thead><tr><th>Opção</th><th>Uso</th></tr></thead><tbody>
-      <tr><td><code>--formato tabela|json|csv</code></td><td>Formato da consulta; o padrão é tabela.</td></tr>
-      <tr><td><code>--saida arquivo</code></td><td>Cria um arquivo JSON ou CSV; não sobrescreve arquivos existentes.</td></tr>
+      <tr><td><code>--formato tabela|json|csv|xlsx</code></td><td>Formato da consulta; o padrão é tabela.</td></tr>
+      <tr><td><code>--saida arquivo</code></td><td>Cria um arquivo JSON, CSV ou XLSX; não sobrescreve arquivos existentes.</td></tr>
       <tr><td><code>--sem-sessao</code></td><td>Não acessa o token salvo no computador.</td></tr>
       <tr><td><code>--url-base URL</code></td><td>Seleciona outra instituição, inclusive uma URL com prefixo como <code>/suap</code>.</td></tr>
       </tbody></table></div>
@@ -260,7 +262,7 @@ def iniciar(sessao):
             state=state, code_challenge=challenge,
         )</code></pre></figure>
       <h3>2. Validar o retorno e consultar o perfil</h3>
-      <p>No retorno, passe a mesma sessão e os parâmetros da URL para concluir. Se a pessoa cancelar, ofereça uma nova tentativa. Trate ValueError e SuapError na aplicação. O token OAuth fica em memória e não é renovado automaticamente.</p>
+      <p>No retorno, passe a mesma sessão e os parâmetros da URL para concluir. Se a pessoa cancelar, ofereça uma nova tentativa. Trate ValueError e SuapError na aplicação. Se o servidor fornecer um refresh token OAuth, o cliente guarda as credenciais de renovação em memória. Após um HTTP 401, ele tenta renovar em /o/token/ e repetir a consulta uma única vez. Aceita a rotação do refresh token. Sem esse token, é preciso autorizar de novo. Ao fechar o cliente, as credenciais são descartadas.</p>
       <figure class="code-window editor"><figcaption><span class="window-title">oauth.py · retorno</span><span class="window-language">PYTHON</span></figcaption><pre><code>def concluir(sessao, query):
     tentativa = sessao.pop(&quot;oauth&quot;, None)
     if not tentativa or time.time() &gt;= tentativa[2]:
@@ -279,6 +281,83 @@ def iniciar(sessao):
         )
         return cliente.obter_perfil()</code></pre></figure>
     </section>
+<section id="painel">
+<h2>Painel e Excel</h2>
+<p>Veja o <a href="painel-demo.html">painel com dados fictícios</a> ou gere um relatório com os dados da sua conta. Abra o HTML no navegador. O arquivo funciona offline e mostra o percentual informado pelo SUAP e as horas por requisito. Execute o comando de novo com outro nome para atualizar os dados.</p>
+<figure class="code-window terminal"><figcaption><span class="window-title">Terminal · Painel e Excel</span></figcaption><pre><code>suapy painel --saida progresso.html
+python -m pip install &quot;suapy[excel]&quot;
+suapy boletim --ano 2026 --periodo 2 --formato xlsx --saida boletim.xlsx
+</code></pre></figure>
+<p>No Python, use <code>from suapy import para_excel</code> e passe uma lista de dicionários ou um iterador, por exemplo <code>para_excel(cliente.iterar_resultados(pagina), &quot;dados.xlsx&quot;)</code>. Cada campo vira uma coluna. O Excel recebe fórmulas e links como texto. Dados aninhados ficam em JSON. Os dois formatos exigem um arquivo novo. Evite compartilhar relatórios com dados pessoais.</p>
+<h3>Veja os resultados sem entrar no SUAP</h3>
+<p>Abra o <a href="painel-demo.html">painel de demonstração</a>. Para reproduzir os arquivos com o extra <code>excel</code> instalado, baixe e execute <a href="examples/boletim_demo.py" download>boletim_demo.py</a> e <a href="examples/painel_demo.py" download>painel_demo.py</a> em uma pasta vazia.</p>
+<figure class="preview"><a href="assets/painel.png"><img loading="lazy" src="assets/painel.png" alt="Painel com 75% do curso concluído e horas pendentes por requisito"></a><figcaption>Painel com 75% do curso concluído e horas pendentes por requisito. Dados fictícios.</figcaption></figure>
+<figure class="preview"><a href="assets/xlsx.png"><img loading="lazy" src="assets/xlsx.png" alt="Prévia da planilha gerada com o mesmo boletim"></a><figcaption>Prévia da planilha gerada com o mesmo boletim. Dados fictícios.</figcaption></figure>
+</section>
+<section id="async">
+<h2>Consultas assíncronas</h2>
+<figure class="code-window editor"><figcaption><span class="window-title">Python · Consultas assíncronas</span></figcaption><pre><code>import asyncio
+from getpass import getpass
+from suapy import SuapAsync
+
+async def consultar(matricula, senha):
+    async with SuapAsync() as cliente:
+        await cliente.login(matricula, senha)
+        pagina = await cliente.ensino.obter_periodos_letivos()
+        async for periodo in cliente.iterar_resultados(pagina):
+            print(periodo)
+
+asyncio.run(consultar(input(&quot;Matrícula: &quot;), getpass(&quot;Senha: &quot;)))
+</code></pre></figure>
+<p>O adaptador executa as requisições em uma thread por cliente e preserva a ordem das consultas na mesma sessão. Use clientes distintos para contas diferentes. Cancelar uma tarefa não interrompe uma requisição HTTP já iniciada. O fechamento aguarda a fila. O método local <code>url_autorizacao()</code> é síncrono.</p>
+</section>
+<section id="instituicoes">
+<h2>Instituições</h2>
+<p>O padrão é o IFRN. Há atalhos para os portais do <a href="https://suap.ifsp.edu.br/accounts/login/">IFSP</a> e do <a href="https://portalv1.ifpb.edu.br/ti/sistemas/servicos/suap/sobre-o-suap">IFPB</a>. Eles selecionam o endereço de acesso. Confirme com a instituição se ela oferece os endpoints e permissões necessários. As consultas autenticadas fora do IFRN ainda não foram validadas.</p>
+<figure class="code-window terminal"><figcaption><span class="window-title">Terminal · Instituições</span></figcaption><pre><code>suapy --instituicao ifsp periodos
+suapy --instituicao ifpb periodos
+</code></pre></figure>
+<p>Em Python, importe <code>Suap</code> e <code>url_instituicao</code> de <code>suapy</code> e use <code>Suap(url_base=url_instituicao(&quot;ifsp&quot;))</code>. Para outro portal, forneça sua URL HTTPS diretamente em <code>url_base</code>. O terminal não usa a sessão do IFRN com outro endereço.</p>
+</section>
+<section id="web">
+<h2>Django, Flask e FastAPI</h2>
+<p>Cadastre um cliente confidencial com Authorization Code e PKCE no SUAP. Configure no servidor as variáveis <code>SUAP_CLIENT_ID</code>, <code>SUAP_CLIENT_SECRET</code> e <code>SUAP_REDIRECT_URI</code>. O retorno deve coincidir exatamente com a URI cadastrada. Use HTTPS fora do ambiente local.</p>
+<p>O adaptador <code>suapy.web.OAuthWeb</code> usa uma sessão armazenada no servidor. Chame <code>fluxo.iniciar(sessao)</code> para gerar a URL e <code>fluxo.concluir(sessao, query)</code> para obter um <code>Perfil</code>. A tentativa expira em dez minutos e é removida no retorno. O aplicativo decide quem pode entrar.</p>
+<h3>Django</h3>
+<p>Instale <code>python -m pip install &quot;suapy[django]&quot;</code>. Habilite as sessões no servidor e o middleware de autenticação do Django. Em <code>urls.py</code>, adicione <code>path(&quot;suap/&quot;, include(&quot;suapy.django&quot;))</code> a <code>urlpatterns</code>, importando <code>path</code> e <code>include</code> de <code>django.urls</code>. Use a rota <code>/suap/entrar/</code> e cadastre o retorno <code>/suap/retorno/</code> com o domínio completo.</p>
+<figure class="code-window editor"><figcaption><span class="window-title">Python · Django, Flask e FastAPI</span></figcaption><pre><code># settings.py
+import os
+
+SUAP_OAUTH = {
+    &quot;client_id&quot;: os.environ[&quot;SUAP_CLIENT_ID&quot;],
+    &quot;client_secret&quot;: os.environ[&quot;SUAP_CLIENT_SECRET&quot;],
+    &quot;redirect_uri&quot;: os.environ[&quot;SUAP_REDIRECT_URI&quot;],
+    &quot;url_base&quot;: os.getenv(&quot;SUAP_URL&quot;, &quot;https://suap.ifrn.edu.br&quot;),
+}
+SUAP_USER_RESOLVER = &quot;contas.acesso.resolver&quot;
+LOGIN_REDIRECT_URL = &quot;/&quot;
+</code></pre></figure>
+<p>Em projetos com vários backends, defina <code>SUAP_AUTH_BACKEND</code> com o caminho de um backend presente em <code>AUTHENTICATION_BACKENDS</code>. O exemplo abaixo pressupõe contas previamente vinculadas e que o username seja a matrícula da instituição configurada. Adapte a consulta se a sua base usar outro identificador.</p>
+<figure class="code-window editor"><figcaption><span class="window-title">Python · Django, Flask e FastAPI</span></figcaption><pre><code># contas/acesso.py
+from django.contrib.auth import get_user_model
+
+def resolver(request, perfil):
+    if not perfil.aluno_ativo:
+        return None
+    return get_user_model().objects.filter(
+        username=perfil.matricula, is_active=True,
+        is_staff=False, is_superuser=False,
+    ).first()
+</code></pre></figure>
+<h3>Flask e FastAPI</h3>
+<p>Na pasta <a href="https://github.com/kellyson71/suapy/tree/main/docs/examples">docs/examples do repositório</a>, mantenha <code>oauth_demo.py</code> junto dos dois aplicativos. Configure a URI de desenvolvimento como <code>http://127.0.0.1:8000/retorno</code> se a instituição permitir retorno local. Escolha um servidor por vez.</p>
+<figure class="code-window terminal"><figcaption><span class="window-title">Terminal · Django, Flask e FastAPI</span></figcaption><pre><code>python -m pip install &quot;suapy[web]&quot;
+flask --app app_flask run --port 8000
+# Ou, depois de encerrar o Flask
+uvicorn app_fastapi:app --port 8000
+</code></pre></figure>
+<p>Abra <code>http://127.0.0.1:8000/entrar</code>. O retorno exibe nome e vínculo ativo em JSON. Os exemplos guardam até 512 tentativas em memória em um processo e enviam apenas uma chave aleatória no cookie. Para produção, substitua esse armazenamento por sessões compartilhadas com expiração e consumo atômico. Evite registrar as URLs de retorno nos logs.</p>
+</section>
     <section id="paginacao">
       <h2>URLs e paginação</h2><p>Um prefixo na URL base é preservado nos endpoints do cliente:</p>
       <figure class="code-window editor"><figcaption><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title">exemplo.py</span><span class="window-language">PYTHON</span></figcaption><pre><code>suap = Suap(url_base=<span class="syntax-string">&quot;https://instituicao.example/suap&quot;</span>)
@@ -387,7 +466,7 @@ unset SUAP_TEST_USERNAME SUAP_TEST_PASSWORD</code></pre></figure>
         <article><h3>Relatar um retorno inesperado</h3><p>Informe método, versão, instituição, resultado esperado e um exemplo anonimizado do retorno ou erro.</p><a href="https://github.com/kellyson71/suapy/issues/new?template=retorno.yml">Relatar problema no retorno</a></article>
       </div>
       <h3>O que está disponível e o que ainda precisa ser verificado?</h3>
-      <p>A <a href="#api">referência de métodos</a> lista o que está implementado na versão 1.6.0. Implementação não garante acesso para todos os perfis, nem validação em todas as instituições. Os testes automatizados simulam respostas da API; uma consulta real depende de conta e permissão.</p>
+      <p>A <a href="#api">referência de métodos</a> lista o que está implementado na versão 1.7.0. Implementação não garante acesso para todos os perfis, nem validação em todas as instituições. Os testes automatizados simulam respostas da API; uma consulta real depende de conta e permissão.</p>
       <p>Funcionalidades ausentes da lista podem ser sugeridas. A disponibilidade de um novo endpoint precisa ser confirmada na API da instituição antes de prometer suporte.</p>
       <p class="note">Ao abrir uma issue, substitua nomes, matrículas e e-mails por valores fictícios. Remova senhas, tokens, cookies e cabeçalhos de autenticação.</p>
     </section>
@@ -420,7 +499,7 @@ unset SUAP_TEST_USERNAME SUAP_TEST_PASSWORD</code></pre></figure>
    ou executar comandos, informe a limitação e forneça os passos necessários.
 
 Ao terminar, pergunte qual funcionalidade quero integrar em seguida.</code></pre></figure>
-      <p>A skill reúne os contratos do Suapy 1.6.0: autenticação, perfil, consultas, paginação, exportações e erros. O local de instalação depende do agente escolhido.</p>
+      <p>A skill reúne os contratos do Suapy 1.7.0: autenticação, perfil, consultas, paginação, exportações e erros. O local de instalação depende do agente escolhido.</p>
       <p><a class="download" href="skills/suapy/SKILL.md" download="SKILL.md">Baixar skill manualmente</a> <a href="skills/suapy/SKILL.md">Ler SKILL.md</a></p>
     </section>
     <footer>Suapy · Projeto independente, sem afiliação ao IFRN ou ao SUAP. <a href="https://github.com/kellyson71/suapy/blob/main/LICENSE">Licença MIT</a>.<br>Encontrou uma diferença na API? <a href="https://github.com/kellyson71/suapy/issues">Abra uma issue</a> sem incluir dados pessoais ou credenciais.</footer>

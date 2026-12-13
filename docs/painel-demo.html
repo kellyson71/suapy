@@ -1,0 +1,36 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Progresso acadêmico · Suapy</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 20px;max-width:800px;color:#0b3831;
+background:#f3f7f5;font:16px/1.45 system-ui,sans-serif}
+div,header,article{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header{margin-bottom:24px}strong{font-size:32px;letter-spacing:-2px}em{font-style:normal;color:#098568}
+article{background:#06372f;color:white;border-radius:24px;padding:32px}
+h1,h2,h3{margin:0;line-height:1.18}h1{font-size:clamp(24px,5vw,36px);letter-spacing:-1px}
+p{color:#b9e9d9;margin:10px 0 0}h2{font-size:21px;margin:28px 0 16px}
+aside{background:conic-gradient(#62efbe 75.0%,#28594e 0);padding:10px;border-radius:50%}
+aside b{display:grid;place-items:center;background:#06372f;width:116px;height:116px;border-radius:50%;font-size:27px}
+section{background:white;border-radius:16px;padding:20px 24px;margin-bottom:12px;border:1px solid #dae7e0}
+h3{font-size:18px;overflow-wrap:anywhere}h3:first-letter{text-transform:uppercase}
+span,footer{font-size:14px;color:#48645c}progress{width:100%;height:10px;margin:14px 0 10px;
+border:0;appearance:none;border-radius:12px;overflow:hidden;background:#e4eeea}
+progress::-webkit-progress-bar{background:#e4eeea}progress::-webkit-progress-value{background:#099372}
+progress::-moz-progress-bar{background:#099372}footer{margin-top:22px}
+@media(max-width:520px){article{padding:20px;flex-direction:column-reverse;text-align:center}
+section{padding:16px}span{font-size:13px}}
+</style>
+<header><strong>sua<em>py</em></strong><span>Exemplo · dados fictícios</span></header>
+<article><main><h1>Progresso acadêmico</h1><p>Percentual informado pelo SUAP</p></main>
+<aside><b>75%</b></aside></article><h2>Carga horária por requisito</h2>
+<section><div><h3>disciplinas obrigatórias</h3><b>80%</b></div>
+        <progress max="100" value="80.0" aria-label="disciplinas obrigatórias"></progress><div><span>1.920 de 2.400 h</span>
+        <span>480 h pendentes</span></div></section><section><div><h3>disciplinas optativas</h3><b>50%</b></div>
+        <progress max="100" value="50.0" aria-label="disciplinas optativas"></progress><div><span>120 de 240 h</span>
+        <span>120 h pendentes</span></div></section><section><div><h3>atividades complementares</h3><b>100%</b></div>
+        <progress max="100" value="100" aria-label="atividades complementares"></progress><div><span>160 de 160 h</span>
+        <span>0 h pendentes</span></div></section><section><div><h3>prática profissional</h3><b>50%</b></div>
+        <progress max="100" value="50.0" aria-label="prática profissional"></progress><div><span>200 de 400 h</span>
+        <span>200 h pendentes</span></div></section>
+<footer>Os traços indicam dados indisponíveis. Este relatório é uma cópia local.</footer></html>
