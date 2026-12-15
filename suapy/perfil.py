@@ -1,6 +1,7 @@
 """Perfil normalizado do usuário autenticado, para identificar contas em outros sistemas."""
 
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
 
 from .exceptions import SuapApiError
 
@@ -33,6 +34,7 @@ class Perfil:
     tipo_usuario: str
     foto: str
     vinculos: tuple
+    maior_de_idade: bool | None = None
 
     @property
     def vinculo_aluno_ativo(self):
@@ -68,10 +70,25 @@ def montar_vinculo(dados):
     )
 
 
+def _maior_de_idade(valor, hoje):
+    """Verifica 18 anos completos sem guardar o nascimento no perfil."""
+    if not isinstance(valor, str) or len(valor) != 10:
+        return None
+    try:
+        nascimento = date.fromisoformat(valor)
+    except ValueError:
+        return None
+    if nascimento > hoje or nascimento.isoformat() != valor:
+        return None
+    aniversario = (nascimento.year + 18, nascimento.month, nascimento.day)
+    return (hoje.year, hoje.month, hoje.day) >= aniversario
+
+
 def montar_perfil(eu, vinculos=()):
     """Converte as respostas de /api/rh/eu/ e dos vínculos em um Perfil."""
     if not isinstance(eu, dict) or not _texto(eu, "identificacao"):
         raise SuapApiError("Dados do usuário sem identificação.")
+    hoje = datetime.now(timezone(timedelta(hours=-3))).date()
     return Perfil(
         matricula=_texto(eu, "identificacao"),
         nome=_texto(eu, "nome_usual", "nome", "nome_social", "nome_registro"),
@@ -80,6 +97,7 @@ def montar_perfil(eu, vinculos=()):
         tipo_usuario=_texto(eu, "tipo_usuario"),
         foto=_texto(eu, "foto"),
         vinculos=tuple(montar_vinculo(v) for v in vinculos),
+        maior_de_idade=_maior_de_idade(eu.get("data_de_nascimento"), hoje),
     )
 
 

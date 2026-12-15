@@ -1,5 +1,10 @@
 # Alterações
 
+## 1.8.0 — 2026-12-15
+
+- `Perfil.maior_de_idade` indica 18 anos completos em UTC−3. O valor é `None` se a data estiver ausente, inválida ou no futuro.
+- O perfil normalizado guarda somente o resultado. A verificação usa a resposta já recebida de `/api/rh/eu/` nos fluxos OAuth e JWT.
+
 ## 1.7.0 — 2026-12-13
 
 - Integração Django com resolução explícita de contas, fluxo OAuthWeb e exemplos para Flask e FastAPI.

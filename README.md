@@ -17,11 +17,11 @@ podem ter endpoints ou permissões diferentes; a compatibilidade não é garanti
 
 [Painel e Excel](#painel-e-excel) · [Async](#consultas-assíncronas) · [Instituições](#instituições) · [Django, Flask e FastAPI](#django-flask-e-fastapi)
 
-## Novidades da versão 1.7.0
+## Novidades da versão 1.8.0
 
-Gere um [painel offline](https://kellyson71.github.io/suapy/painel-demo.html) e exporte consultas para Excel. Para aplicações web, a versão inclui integração com Django, exemplos em Flask e FastAPI e renovação OAuth quando o provedor oferece um refresh token. Use `SuapAsync` para consultar o SUAP sem bloquear o loop de eventos.
+O perfil agora indica se a pessoa já completou 18 anos. O cálculo usa a data de nascimento recebida do SUAP e guarda no `Perfil` apenas o resultado. Funciona com OAuth e JWT sem uma consulta adicional.
 
-[Notas da versão](https://github.com/kellyson71/suapy/releases/tag/v1.7.0) · [Exemplos em Python](https://github.com/kellyson71/suapy/tree/v1.7.0/docs/examples)
+[Notas da versão](https://github.com/kellyson71/suapy/releases/tag/v1.8.0) · [Exemplos em Python](https://github.com/kellyson71/suapy/tree/v1.8.0/docs/examples)
 
 ## Instalação
 
@@ -44,7 +44,7 @@ python -m pip install "suapy[pandas]"
 suapy
 ```
 
-<img src="https://raw.githubusercontent.com/kellyson71/suapy/v1.7.0/assets/cli.png" alt="Boletim no terminal com cinco disciplinas, horas, faltas e médias" width="740">
+<img src="https://raw.githubusercontent.com/kellyson71/suapy/v1.8.0/assets/cli.png" alt="Boletim no terminal com cinco disciplinas, horas, faltas e médias" width="740">
 
 *Exemplo com dados fictícios. As colunas dependem da resposta da instituição.*
 
@@ -161,6 +161,8 @@ Com um cliente já autenticado, use `suap.obter_perfil()`. O `Perfil` reúne
 `aluno_ativo` indica se há vínculo de aluno ativo. Os dados vêm de
 `/api/rh/eu/` e `/api/rh/meus-vinculos/`.
 
+`perfil.maior_de_idade` vale `True` a partir do aniversário de 18 anos, `False` antes dele e `None` quando a data está ausente, inválida ou no futuro. A verificação usa o dia da consulta em UTC−3. Para exigir maioridade confirmada, use `perfil.maior_de_idade is True`. Os métodos que retornam os dados brutos do SUAP continuam inalterados.
+
 ## OAuth 2.0 para aplicações web
 
 Para entrar pelo site do SUAP, cadastre um cliente confidencial com fluxo Authorization Code. Configure SUAP_CLIENT_ID, SUAP_CLIENT_SECRET e SUAP_REDIRECT_URI no servidor. A URI deve ser idêntica à cadastrada.
@@ -270,11 +272,11 @@ No Python, use `from suapy import para_excel` e passe uma lista de dicionários 
 
 ### Painel de progresso
 
-<img src="https://raw.githubusercontent.com/kellyson71/suapy/v1.7.0/assets/painel.png" alt="Painel com 75% do curso concluído e horas pendentes por requisito" width="520">
+<img src="https://raw.githubusercontent.com/kellyson71/suapy/v1.8.0/assets/painel.png" alt="Painel com 75% do curso concluído e horas pendentes por requisito" width="520">
 
 ### Boletim em Excel
 
-<img src="https://raw.githubusercontent.com/kellyson71/suapy/v1.7.0/assets/xlsx.png" alt="Prévia da planilha gerada com o mesmo boletim" width="740">
+<img src="https://raw.githubusercontent.com/kellyson71/suapy/v1.8.0/assets/xlsx.png" alt="Prévia da planilha gerada com o mesmo boletim" width="740">
 
 As prévias usam dados fictícios. Para gerar os dois arquivos sem login, instale o extra `excel` e execute os scripts na raiz do repositório.
 

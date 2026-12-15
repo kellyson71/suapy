@@ -5,9 +5,11 @@ description: Use a biblioteca Python Suapy e seu CLI para autenticar contas SUAP
 
 # Suapy
 
-Referência portátil do Suapy 1.7.0. Use para escrever scripts, integrar identificação de contas, explicar a biblioteca e diagnosticar suas consultas. Este arquivo pode ser lido por agentes que aceitem skills ou fornecido como contexto em uma conversa.
+Referência portátil do Suapy 1.8.0. Use para escrever scripts, integrar identificação de contas, explicar a biblioteca e diagnosticar suas consultas. Este arquivo pode ser lido por agentes que aceitem skills ou fornecido como contexto em uma conversa.
 
-## Recursos da 1.7.0
+## Recursos da 1.8.0
+
+- Consulte `perfil.maior_de_idade` para verificar 18 anos completos (UTC−3). Trate `None` como dado indisponível.
 
 - Use `SuapAsync` com `async with`, await nas consultas e async for na paginação.
 - Use `suapy painel --saida progresso.html` ou `para_excel(registros, "dados.xlsx")` com o extra excel.
@@ -44,7 +46,7 @@ print(f"E-mail: {perfil.email}")
 
 `autenticar(usuario, senha, url_base="https://suap.ifrn.edu.br", timeout=(5, 30))` abre um cliente, autentica, obtém perfil e fecha as conexões. Não devolve um cliente autenticado para consultas posteriores. Não persiste tokens em disco. Não peça senhas em conversas; solicite-as durante a execução, com getpass, ou use o mecanismo de segredos escolhido pelo usuário. Não coloque credenciais em exemplos, logs ou repositórios.
 
-`Perfil` é uma dataclass imutável: `matricula`, `nome`, `email`, `campus`, `tipo_usuario`, `foto`, `vinculos` (tupla). Campos textuais ausentes podem ser strings vazias. `aluno_ativo` é booleano; `vinculo_aluno_ativo` é o primeiro vínculo de aluno ativo ou `None`. Verifique antes de acessar `.curso`.
+`Perfil` é uma dataclass imutável: `matricula`, `nome`, `email`, `campus`, `tipo_usuario`, `foto`, `vinculos` (tupla) e `maior_de_idade` (booleano opcional). Campos textuais ausentes podem ser strings vazias. `aluno_ativo` é booleano; `vinculo_aluno_ativo` é o primeiro vínculo de aluno ativo ou `None`. Verifique antes de acessar `.curso`.
 
 Cada `Vinculo` expõe `identificador`, `tipo`, `campus`, `ativo`, `curso`, `modalidade`, `nivel_ensino`; vários campos podem ser `None`. `de_aluno` indica se o campo `ativo` foi reconhecido como booleano. O perfil é montado a partir de `/api/rh/eu/` e `/api/rh/meus-vinculos/`. Autenticação bem-sucedida não substitui as regras de autorização do sistema que integra a conta.
 

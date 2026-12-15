@@ -101,3 +101,21 @@ def test_autenticar_com_senha_errada(monkeypatch):
     with pytest.raises(SuapAuthError):
         suapy.autenticar("20231014040001", "errada")
     sessao.close.assert_called_once()
+
+
+@pytest.mark.parametrize("nascimento, esperado", [
+    ("2008-12-15", True), ("2008-12-16", False), ("2008-12-14", True),
+    ("2008-02-29", True), ("2027-01-01", None), ("2008-02-31", None),
+    ("", None), (None, None), (123, None),
+])
+def test_limite_de_maioridade(nascimento, esperado):
+    from datetime import date
+    from suapy.perfil import _maior_de_idade
+    assert _maior_de_idade(nascimento, date(2026, 12, 15)) is esperado
+
+
+def test_perfil_nao_retem_data_de_nascimento():
+    perfil = montar_perfil({**EU, "data_de_nascimento": "1990-01-01"})
+    assert perfil.maior_de_idade is True
+    assert "1990-01-01" not in repr(perfil)
+    assert montar_perfil(EU).maior_de_idade is None
