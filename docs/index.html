@@ -14,7 +14,7 @@
 <div class="layout">
   <aside>
     <a class="wordmark" href="#inicio">suapy</a>
-    <span class="version">DOCUMENTAÇÃO · 1.8.0</span>
+    <span class="version">DOCUMENTAÇÃO · 1.9.0</span>
     <nav aria-label="Seções da documentação">
       <p class="group">Comece aqui</p>
       <a href="#instalacao">Instalação</a><a href="#terminal">Pelo terminal</a><a href="#python">Em Python</a>
@@ -31,7 +31,7 @@
       <h1>Seus dados acadêmicos,<br>em Python ou no terminal.</h1>
       <p class="lead">Consulte notas, faltas, avaliações e horários. Use os métodos em português ou exporte os registros para trabalhar com eles em uma planilha.</p>
       <p>O cliente usa o SUAP do IFRN por padrão. Outras instituições podem ter APIs e permissões diferentes. Este é um projeto independente.</p>
-      <p class="note"><strong>Suapy 1.8.0</strong> · <a href="#painel">Painel e Excel</a> · <a href="#async">Consultas assíncronas</a> · <a href="#web">Integrações web</a> · <a href="https://github.com/kellyson71/suapy/releases/tag/v1.8.0">Notas da versão</a></p>
+      <p class="note"><strong>Suapy 1.9.0</strong> · <a href="#painel">Painel e Excel</a> · <a href="#async">Consultas assíncronas</a> · <a href="#web">Integrações web</a> · <a href="https://github.com/kellyson71/suapy/releases/tag/v1.9.0">Notas da versão</a></p>
     </header>
     <section id="instalacao">
       <h2>Instalação</h2><p>Use Python 3.10 ou superior. Em um ambiente virtual:</p>
@@ -490,7 +490,7 @@ print(horario <span class="syntax-keyword">if</span> horario <span class="syntax
       <tr><td><code>infraestrutura</code></td><td><code>obter_campi()</code>, <code>obter_setores()</code>.</td></tr>
       <tr><td><code>pesquisa_extensao</code></td><td><code>obter_projetos_pesquisa()</code>, <code>obter_projetos_extensao()</code>.</td></tr>
       </tbody></table></div>
-      <h3>Identificar a conta</h3><p><code>perfil.maior_de_idade</code> indica se a pessoa completou 18 anos na data da consulta (UTC−3). Retorna <code>True</code>, <code>False</code> ou <code>None</code> quando não há uma data válida. O perfil normalizado não contém a data de nascimento.</p><p><code>autenticar(usuario, senha)</code> faz o login, devolve um <code>Perfil</code> (matrícula, nome, e-mail, campus, vínculos e <code>aluno_ativo</code>) e fecha a conexão sem guardar tokens. Com um cliente autenticado, use <code>suap.obter_perfil()</code>.</p>
+      <h3>Identificar a conta</h3><p><code>perfil.maior_de_idade</code> indica se a pessoa completou 18 anos na data da consulta (UTC−3). Retorna <code>True</code>, <code>False</code> ou <code>None</code> quando não há uma data válida. <code>meses_ate_18</code> informa os meses completos restantes, zero se faltar menos de um mês e <code>None</code> para adultos ou idade desconhecida. O perfil normalizado não contém a data de nascimento.</p><p><code>autenticar(usuario, senha)</code> faz o login, devolve um <code>Perfil</code> (matrícula, nome, e-mail, campus, vínculos e <code>aluno_ativo</code>) e fecha a conexão sem guardar tokens. Com um cliente autenticado, use <code>suap.obter_perfil()</code>.</p>
       <figure class="code-window editor"><figcaption><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title">exemplo.py</span><span class="window-language">PYTHON</span></figcaption><pre><code><span class="syntax-keyword">from</span> suapy <span class="syntax-keyword">import</span> autenticar
 perfil = autenticar(matricula, senha)
 <span class="syntax-keyword">if</span> perfil.aluno_ativo:
@@ -543,7 +543,7 @@ unset SUAP_TEST_USERNAME SUAP_TEST_PASSWORD</code></pre></figure>
         <article><h3>Relatar um retorno inesperado</h3><p>Informe método, versão, instituição, resultado esperado e um exemplo anonimizado do retorno ou erro.</p><a href="https://github.com/kellyson71/suapy/issues/new?template=retorno.yml">Relatar problema no retorno</a></article>
       </div>
       <h3>O que está disponível e o que ainda precisa ser verificado?</h3>
-      <p>A <a href="#api">referência de métodos</a> lista o que está implementado na versão 1.8.0. Implementação não garante acesso para todos os perfis, nem validação em todas as instituições. Os testes automatizados simulam respostas da API; uma consulta real depende de conta e permissão.</p>
+      <p>A <a href="#api">referência de métodos</a> lista o que está implementado na versão 1.9.0. Implementação não garante acesso para todos os perfis, nem validação em todas as instituições. Os testes automatizados simulam respostas da API; uma consulta real depende de conta e permissão.</p>
       <p>Funcionalidades ausentes da lista podem ser sugeridas. A disponibilidade de um novo endpoint precisa ser confirmada na API da instituição antes de prometer suporte.</p>
       <p class="note">Ao abrir uma issue, substitua nomes, matrículas e e-mails por valores fictícios. Remova senhas, tokens, cookies e cabeçalhos de autenticação.</p>
     </section>
@@ -576,7 +576,7 @@ unset SUAP_TEST_USERNAME SUAP_TEST_PASSWORD</code></pre></figure>
    ou executar comandos, informe a limitação e forneça os passos necessários.
 
 Ao terminar, pergunte qual funcionalidade quero integrar em seguida.</code></pre></figure>
-      <p>A skill reúne os contratos do Suapy 1.8.0: autenticação, perfil, consultas, paginação, exportações e erros. O local de instalação depende do agente escolhido.</p>
+      <p>A skill reúne os contratos do Suapy 1.9.0: autenticação, perfil, consultas, paginação, exportações e erros. O local de instalação depende do agente escolhido.</p>
       <p><a class="download" href="skills/suapy/SKILL.md" download="SKILL.md">Baixar skill manualmente</a> <a href="skills/suapy/SKILL.md">Ler SKILL.md</a></p>
     </section>
     <footer>Suapy · Projeto independente, sem afiliação ao IFRN ou ao SUAP. <a href="https://github.com/kellyson71/suapy/blob/main/LICENSE">Licença MIT</a>.<br>Encontrou uma diferença na API? <a href="https://github.com/kellyson71/suapy/issues">Abra uma issue</a> sem incluir dados pessoais ou credenciais.</footer>

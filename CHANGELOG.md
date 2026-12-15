@@ -1,5 +1,9 @@
 # Alterações
 
+## 1.9.0 — 2026-12-15
+
+- `Perfil.meses_ate_18` informa os meses completos até os 18 anos sem incluir a data de nascimento no perfil. Retorna zero quando falta menos de um mês e `None` para adultos ou idade desconhecida.
+
 ## 1.8.0 — 2026-12-15
 
 - `Perfil.maior_de_idade` indica 18 anos completos em UTC−3. O valor é `None` se a data estiver ausente, inválida ou no futuro.

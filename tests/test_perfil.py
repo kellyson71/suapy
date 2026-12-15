@@ -110,8 +110,8 @@ def test_autenticar_com_senha_errada(monkeypatch):
 ])
 def test_limite_de_maioridade(nascimento, esperado):
     from datetime import date
-    from suapy.perfil import _maior_de_idade
-    assert _maior_de_idade(nascimento, date(2026, 12, 15)) is esperado
+    from suapy.perfil import _maioridade
+    assert _maioridade(nascimento, date(2026, 12, 15))[0] is esperado
 
 
 def test_perfil_nao_retem_data_de_nascimento():
@@ -119,3 +119,26 @@ def test_perfil_nao_retem_data_de_nascimento():
     assert perfil.maior_de_idade is True
     assert "1990-01-01" not in repr(perfil)
     assert montar_perfil(EU).maior_de_idade is None
+
+
+@pytest.mark.parametrize("nascimento, hoje, esperado", [
+    ("2008-02-29", "2026-02-28", (False, 0)),
+    ("2008-02-29", "2026-03-01", (True, None)),
+    ("2009-01-15", "2026-12-15", (False, 1)),
+    ("2009-01-14", "2026-12-15", (False, 0)),
+    ("2010-02-15", "2026-12-15", (False, 14)),
+    (None, "2026-12-15", (None, None)),
+])
+def test_meses_ate_18(nascimento, hoje, esperado):
+    from datetime import date
+    from suapy.perfil import _maioridade
+    assert _maioridade(nascimento, date.fromisoformat(hoje)) == esperado
+
+
+def test_prazo_no_perfil():
+    from datetime import datetime, timedelta, timezone
+    hoje = datetime.now(timezone(timedelta(hours=-3))).date()
+    perfil = montar_perfil({**EU, "data_de_nascimento": hoje.isoformat()})
+    assert perfil.meses_ate_18 == 216
+    assert "meses_ate_18" not in repr(perfil)
+    assert hoje.isoformat() not in repr(perfil)
